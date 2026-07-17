@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>弹弹兽生成器 | 专属情绪容器</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Playful display font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Microsoft YaHei', 'sans-serif'],
+                        playful: ['ZCOOL KuaiLe', 'Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'neo-sm': '2px 2px 0px 0px #1e293b',
+                        'neo': '4px 4px 0px 0px #1e293b',
+                        'neo-lg': '8px 8px 0px 0px #1e293b',
+                        'neo-xl': '12px 12px 0px 0px #1e293b',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f3fdf4; /* Match pale green background in reference image */
+            background-image: radial-gradient(#e2f7e5 1.5px, transparent 1.5px), radial-gradient(#e2f7e5 1.5px, #f3fdf4 1.5px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            overflow-x: hidden;
+        }
+        
+        .neo-border {
+            border: 4px solid #1e293b;
+        }
+        
+        .neo-btn {
+            transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .neo-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px 0px #1e293b;
+        }
+
+        /* Float animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(1.5deg); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+        
+        @keyframes float-slow {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-12px) scale(1.02); }
+        }
+        .animate-float-slow {
+            animation: float-slow 6s ease-in-out infinite;
+        }
+
+        /* Talk vibration animation when audio is playing */
+        @keyframes talk-vibrate {
+            0%, 100% { transform: translateY(0) scale(1); }
+            25% { transform: translateY(-3px) rotate(1.5deg) scale(1.03); }
+            50% { transform: translateY(1px) scale(0.97); }
+            75% { transform: translateY(-2px) rotate(-1deg) scale(1.02); }
+        }
+        .animate-talk {
+            animation: talk-vibrate 0.25s infinite;
+        }
+
+        /* Pulse aura */
+        @keyframes aura-pulse {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.15); }
+        }
+        .animate-aura {
+            animation: aura-pulse 3s ease-in-out infinite;
+        }
+
+        /* Wave animation for inner SVG layers */
+        @keyframes wave-flow {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-40px); }
+        }
+        .animate-wave {
+            animation: wave-flow 6s linear infinite;
+        }
+        .animate-wave-slow {
+            animation: wave-flow 10s linear infinite;
+        }
+
+        /* Magical Shake and Mix Animation for loading screen jar */
+        @keyframes shake-magic {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            15% { transform: rotate(-6deg) scale(1.04); }
+            30% { transform: rotate(5deg) scale(0.98); }
+            45% { transform: rotate(-4deg) scale(1.02); }
+            60% { transform: rotate(4deg) scale(1); }
+            75% { transform: rotate(-2deg) scale(1.01); }
+            90% { transform: rotate(1deg) scale(0.99); }
+        }
+        .animate-shake-magic {
+            animation: shake-magic 1.6s ease-in-out infinite;
+        }
+
+        /* Micro-pulsing microphone during recording */
+        @keyframes mic-pulse {
+            0%, 100% { background-color: #ef4444; transform: scale(1); }
+            50% { background-color: #b91c1c; transform: scale(1.1); }
+        }
+        .recording-pulse {
+            animation: mic-pulse 1.2s infinite;
+            color: white !important;
+        }
+
+        /* Hide scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        
+        .scrollbar-none::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 font-sans flex flex-col justify-between antialiased lg:h-screen lg:overflow-hidden">
+
+    <!-- Floating Decorative Background Orbs -->
+    <div class="fixed -top-12 -left-12 w-48 h-48 bg-emerald-200 rounded-full blur-2xl opacity-40 pointer-events-none"></div>
+    <div class="fixed top-1/3 -right-24 w-72 h-72 bg-amber-200 rounded-full blur-3xl opacity-30 pointer-events-none"></div>
+    <div class="fixed -bottom-16 left-1/4 w-96 h-96 bg-sky-200 rounded-full blur-3xl opacity-40 pointer-events-none"></div>
+
+    <!-- Top Navigation / Brand Header -->
+    <header class="w-full max-w-6xl mx-auto px-6 py-4 flex justify-between items-center z-10 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-emerald-400 neo-border rounded-xl flex items-center justify-center shadow-neo-sm transform -rotate-3">
+                <span class="text-white text-xl font-bold font-playful"><i class="fa-solid fa-ghost"></i></span>
+            </div>
+            <div>
+                <h1 class="font-playful text-xl md:text-2xl tracking-wide text-slate-800">弹弹兽生成器</h1>
+                <p class="text-[10px] uppercase tracking-widest text-emerald-700 font-bold">Inner Spirit Companion</p>
+            </div>
+        </div>
+        
+        <!-- API Setup Drawer Button / Status -->
+        <div class="flex items-center gap-2">
+            <button onclick="toggleApiSettings()" class="bg-amber-100 hover:bg-amber-200 text-slate-800 px-3 py-1.5 rounded-xl neo-border shadow-neo-sm text-xs font-bold flex items-center gap-2 neo-btn">
+                <i class="fa-solid fa-gears"></i>
+                <span class="hidden sm:inline">AI 模型设置</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- API Key Settings Drawer Modal -->
+    <div id="api-modal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white max-w-md w-full rounded-3xl neo-border shadow-neo-xl p-6 relative">
+            <button onclick="toggleApiSettings()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-800 text-xl">
+                <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-12 h-12 bg-amber-100 rounded-2xl flex items-center justify-center text-amber-500 text-2xl neo-border shadow-neo-sm">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <h3 class="font-playful text-xl">AI 智慧内核</h3>
+                    <p class="text-xs text-slate-500">连接 Gemini 生成高度拟人化的灵兽性格</p>
+                </div>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">自定义 Gemini API 密钥 (可选)</label>
+                    <input type="password" id="api-key-input" placeholder="留空则使用内置授权运行..." class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:outline-none focus:border-emerald-500 font-mono text-sm bg-slate-50">
+                    <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">
+                        <i class="fa-solid fa-circle-info mr-1"></i>
+                        系统会默认使用自带的安全渠道，您可以随时填入您私有的 API Key 以确保极速连接。支持 <code>gemini-3-flash-preview</code> 与 <code>gemini-2.5-flash-preview-tts</code>。
+                    </p>
+                </div>
+                <div class="bg-emerald-50 rounded-2xl p-3 border-2 border-emerald-200">
+                    <span class="text-xs font-bold text-emerald-800 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check"></i>
+                        当前连接：内置自适应免密码模式
+                    </span>
+                </div>
+                <button onclick="saveApiSettings()" class="w-full py-3 bg-emerald-400 hover:bg-emerald-500 text-white font-bold rounded-2xl neo-border shadow-neo-sm neo-btn">
+                    保存并应用配置
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Interactive Stage -->
+    <main class="flex-grow flex items-center justify-center w-full max-w-6xl mx-auto px-4 py-3 z-10 lg:overflow-hidden">
+        
+        <!-- INTRO SCREEN -->
+        <div id="screen-intro" class="w-full max-w-2xl bg-white rounded-[32px] neo-border shadow-neo-lg p-6 md:p-8 text-center transform transition-all duration-500 block">
+            <div class="relative w-40 h-40 mx-auto mb-4">
+                <!-- Glowing Aura -->
+                <div class="absolute inset-0 bg-emerald-200/50 rounded-full filter blur-xl animate-aura"></div>
+                <!-- Dynamic Floating Placeholder Spirit -->
+                <div class="absolute inset-0 flex items-center justify-center animate-float">
+                    <svg viewBox="0 0 100 100" class="w-32 h-32">
+                        <defs>
+                            <radialGradient id="eggGrad" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#a7f3d0"/>
+                                <stop offset="100%" stop-color="#34d399"/>
+                            </radialGradient>
+                        </defs>
+                        <!-- Soft cute blob egg shape -->
+                        <path d="M 50,15 C 75,15 85,45 80,75 C 75,90 25,90 20,75 C 15,45 25,15 50,15 Z" fill="url(#eggGrad)" stroke="#1e293b" stroke-width="4" />
+                        <!-- Sleeping eyes -->
+                        <path d="M 35,48 Q 40,53 45,48" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" />
+                        <path d="M 55,48 Q 60,53 65,48" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" />
+                        <!-- Tiny rosy blush -->
+                        <circle cx="30" cy="54" r="5" fill="#f87171" opacity="0.6"/>
+                        <circle cx="70" cy="54" r="5" fill="#f87171" opacity="0.6"/>
+                        <!-- Small cute dynamic curl -->
+                        <path d="M 50,15 Q 52,5 48,0" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full neo-border shadow-neo-sm mb-4 transform -rotate-1">
+                🪄 忘掉固化的 MBTI，唤醒本真人格分身
+            </div>
+            
+            <h2 class="text-2xl md:text-3xl font-playful tracking-wide text-slate-800 mb-2">
+                呼唤你的专属 <span class="text-emerald-500">“弹弹兽”</span>
+            </h2>
+            
+            <p class="text-slate-600 text-xs md:text-sm leading-relaxed max-w-lg mx-auto mb-6">
+                这是一个属于现代人的情绪秘密基地。观察、触碰并诉说。<br>
+                我们将进行5个仪式感十足的<b>“情绪装瓶反应”</b>，捏出那个默默陪伴你、盛放所有不为人知情绪的治愈小生命。
+            </p>
+
+            <button onclick="startRitual()" class="px-8 py-3 bg-emerald-400 hover:bg-emerald-500 text-white font-playful text-lg rounded-2xl neo-border shadow-neo-lg hover:shadow-neo transition-all transform hover:-translate-y-1 neo-btn flex items-center justify-center gap-3 mx-auto">
+                <i class="fa-solid fa-wand-magic-sparkles animate-pulse"></i>
+                开启观察仪式
+            </button>
+        </div>
+
+        <!-- RITUAL WORKSPACE (STEPS 1 - 5) WITH GLOBAL FLASK -->
+        <div id="screen-ritual" class="w-full max-w-5xl bg-white rounded-[32px] neo-border shadow-neo-lg overflow-hidden hidden transform transition-all duration-500 lg:h-[540px] flex flex-col">
+            <!-- Progress Header bar -->
+            <div class="bg-slate-100 border-b-4 border-slate-800 p-3 flex justify-between items-center bg-[radial-gradient(#e2e8f0_1.5px,transparent_1.5px)] [background-size:16px_16px] shrink-0">
+                <div class="flex items-center gap-3">
+                    <span id="step-num-badge" class="bg-emerald-400 text-white font-bold w-7 h-7 rounded-full neo-border flex items-center justify-center shadow-neo-sm text-xs">1</span>
+                    <span id="step-title" class="font-bold text-slate-700 text-xs md:text-sm">正在注入情绪底色...</span>
+                </div>
+                <!-- Mini Progress dots -->
+                <div class="flex gap-1.5">
+                    <div class="step-dot w-2.5 h-2.5 rounded-full neo-border bg-emerald-400"></div>
+                    <div class="step-dot w-2.5 h-2.5 rounded-full neo-border bg-slate-200"></div>
+                    <div class="step-dot w-2.5 h-2.5 rounded-full neo-border bg-slate-200"></div>
+                    <div class="step-dot w-2.5 h-2.5 rounded-full neo-border bg-slate-200"></div>
+                    <div class="step-dot w-2.5 h-2.5 rounded-full neo-border bg-slate-200"></div>
+                </div>
+            </div>
+
+            <!-- Ritual Container Body (Splits into 2-Column: Left Flask Reactor, Right Selection Cards) -->
+            <div class="flex flex-col lg:flex-row flex-grow min-h-0">
+                
+                <!-- LEFT SIDE: Eternal Flask Reactor -->
+                <div class="w-full lg:w-5/12 bg-slate-50 p-4 flex flex-col items-center justify-center border-b-4 lg:border-b-0 lg:border-r-4 border-slate-800 relative shrink-0">
+                    <div class="absolute inset-0 bg-gradient-to-b from-transparent to-slate-100/50 pointer-events-none"></div>
+                    
+                    <div class="text-center mb-1 z-10">
+                        <span class="text-[9px] bg-slate-800 text-white px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">Ritual Reactor</span>
+                        <h4 class="font-playful text-slate-700 text-xs mt-0.5">灵魂情绪反应釜</h4>
+                    </div>
+
+                    <!-- Interactive Flask Vessel -->
+                    <div class="w-36 h-48 relative z-10 my-2 transform transition-transform duration-300" id="jar-container">
+                        <!-- Dynamic SVG Flask with strict containment clipping -->
+                        <svg id="flask-svg" viewBox="0 0 100 130" class="w-full h-full drop-shadow-md">
+                            <defs>
+                                <clipPath id="flask-inside">
+                                    <path d="M 37.5,18 L 62.5,18 L 62.5,28 L 85.5,42.5 L 85.5,115.5 C 85.5,121.5 79.5,126.5 73,126.5 L 27,126.5 C 20.5,126.5 14.5,121.5 14.5,115.5 L 14.5,42.5 L 37.5,28 Z" />
+                                </clipPath>
+                            </defs>
+
+                            <g clip-path="url(#flask-inside)">
+                                <rect x="0" y="0" width="100" height="130" fill="#f8fafc" opacity="0.6" />
+                                <path id="liquid-layer-1" d="M -20,104 Q 10,100 40,104 T 120,104 L 120,135 L -20,135 Z" fill="#e2e8f0" class="transition-all duration-1000 ease-out animate-wave-slow" style="opacity: 0;" />
+                                <path id="liquid-layer-2" d="M -20,81 Q 15,77 45,81 T 120,81 L 120,105 L -20,105 Z" fill="#e2e8f0" class="transition-all duration-1000 ease-out animate-wave" style="opacity: 0;" />
+                                <path id="liquid-layer-3" d="M -20,58 Q 10,54 40,58 T 120,58 L 120,82 L -20,82 Z" fill="#e2e8f0" class="transition-all duration-1000 ease-out animate-wave-slow" style="opacity: 0;" />
+                                <path id="liquid-layer-4" d="M -20,35 Q 15,31 45,35 T 120,35 L 120,59 L -20,59 Z" fill="#e2e8f0" class="transition-all duration-1000 ease-out animate-wave" style="opacity: 0;" />
+                                <path id="liquid-layer-5" d="M -20,12 Q 10,8 40,12 T 120,12 L 120,36 L -20,36 Z" fill="#e2e8f0" class="transition-all duration-1000 ease-out animate-wave-slow" style="opacity: 0;" />
+                                <rect id="liquid-ambient-blend" x="0" y="0" width="100" height="130" fill="transparent" class="transition-all duration-1000" style="mix-blend-mode: overlay; pointer-events: none; opacity: 0.35;" />
+                            </g>
+
+                            <!-- Flask glass frame -->
+                            <path d="M 35,16 L 65,16 L 65,28 L 88,42 L 88,118 C 88,124 82,129 74,129 L 26,129 C 18,129 12,124 12,118 L 12,42 L 35,28 Z" fill="none" stroke="#1e293b" stroke-width="4.5" stroke-linejoin="round" />
+                            <path d="M 18,50 L 18,110" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.4" />
+                            <path d="M 82,60 L 82,90" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.3" />
+
+                            <g id="flask-cork" class="transition-transform duration-500 transform translate-y-[-12px] opacity-80">
+                                <path d="M 38,4 L 62,4 L 60,15 L 40,15 Z" fill="#b45309" stroke="#1e293b" stroke-width="3" />
+                            </g>
+                        </svg>
+
+                        <!-- Floating Micro-Particles inside/above jar -->
+                        <div id="particle-zone" class="absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-end pb-4 gap-2">
+                            <div id="particle-step-1" class="text-2xl opacity-0 transform translate-y-4 scale-50 transition-all duration-700"></div>
+                            <div id="particle-step-2" class="text-2xl opacity-0 transform translate-y-4 scale-50 transition-all duration-700"></div>
+                            <div id="particle-step-3" class="text-2xl opacity-0 transform translate-y-4 scale-50 transition-all duration-700"></div>
+                            <div id="particle-step-4" class="text-2xl opacity-0 transform translate-y-4 scale-50 transition-all duration-700"></div>
+                            <div id="particle-step-5" class="text-2xl opacity-0 transform translate-y-4 scale-50 transition-all duration-700"></div>
+                        </div>
+                    </div>
+
+                    <div id="reactor-hint" class="bg-white px-3 py-1 rounded-full neo-border shadow-neo-sm text-[10px] font-bold text-slate-500 z-10 transition-all text-center max-w-[240px]">
+                        🔮 点击右侧选项，向瓶中添加灵魂元素
+                    </div>
+                </div>
+
+                <!-- RIGHT SIDE: Multi-Step Selection Panels -->
+                <div class="w-full lg:w-7/12 p-4 md:p-6 flex flex-col justify-between overflow-y-auto lg:overflow-hidden flex-grow min-h-0">
+                    
+                    <!-- STEP 1: Emotion Cloud Injection -->
+                    <div id="step-panel-1" class="step-panel space-y-4 flex-grow flex flex-col justify-center">
+                        <div>
+                            <p class="text-[10px] uppercase tracking-wider text-emerald-700 font-bold mb-0.5">Ritual Step 01</p>
+                            <h3 class="text-lg md:text-xl font-playful text-slate-800 leading-tight">1. 向瓶中注入你此刻的“情绪云朵”</h3>
+                            <p class="text-slate-500 text-[11px]">这团云雾将在最底层，凝聚成弹弹兽最初的斑斓本色</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 my-1">
+                            <button onclick="selectEmotion('tired', '疲惫', '#3b82f6', '💤')" class="emotion-cloud-btn p-3 rounded-2xl bg-white hover:bg-blue-50 border-2 border-slate-800 shadow-neo-sm text-left flex items-center gap-3 transition-all group">
+                                <div class="text-2xl group-hover:scale-110 transition-transform">💤</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">疲惫 Cloud</h4>
+                                    <p class="text-[9px] text-slate-400">深深陷在柔软里</p>
+                                </div>
+                            </button>
+                            <button onclick="selectEmotion('excited', '兴奋', '#f59e0b', '⚡')" class="emotion-cloud-btn p-3 rounded-2xl bg-white hover:bg-amber-50 border-2 border-slate-800 shadow-neo-sm text-left flex items-center gap-3 transition-all group">
+                                <div class="text-2xl group-hover:scale-110 transition-transform">⚡</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">兴奋 Cloud</h4>
+                                    <p class="text-[9px] text-slate-400">内心在放无声烟花</p>
+                                </div>
+                            </button>
+                            <button onclick="selectEmotion('anxious', '焦虑', '#a855f7', '🌀')" class="emotion-cloud-btn p-3 rounded-2xl bg-white hover:bg-purple-50 border-2 border-slate-800 shadow-neo-sm text-left flex items-center gap-3 transition-all group">
+                                <div class="text-2xl group-hover:scale-110 transition-transform">🌀</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">焦虑 Cloud</h4>
+                                    <p class="text-[9px] text-slate-400">一万只小猫乱抓</p>
+                                </div>
+                            </button>
+                            <button onclick="selectEmotion('relaxed', '松弛', '#10b981', '🍃')" class="emotion-cloud-btn p-3 rounded-2xl bg-white hover:bg-emerald-50 border-2 border-slate-800 shadow-neo-sm text-left flex items-center gap-3 transition-all group">
+                                <div class="text-2xl group-hover:scale-110 transition-transform">🍃</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">松弛 Cloud</h4>
+                                    <p class="text-[9px] text-slate-400">随风漂流，怎样都行</p>
+                                </div>
+                            </button>
+                            <button onclick="selectEmotion('blank', '空白', '#64748b', '🌫️')" class="emotion-cloud-btn p-3 rounded-2xl bg-white hover:bg-slate-100 border-2 border-slate-800 shadow-neo-sm text-left flex items-center gap-3 transition-all group">
+                                <div class="text-2xl group-hover:scale-110 transition-transform">🌫️</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">空白 Cloud</h4>
+                                    <p class="text-[9px] text-slate-400">拒绝加载，只想神游</p>
+                                </div>
+                            </button>
+                            <button onclick="selectEmotion('hurt', '委屈', '#ec4899', '💧')" class="emotion-cloud-btn p-3 rounded-2xl bg-white hover:bg-pink-50 border-2 border-slate-800 shadow-neo-sm text-left flex items-center gap-3 transition-all group">
+                                <div class="text-2xl group-hover:scale-110 transition-transform">💧</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">委屈 Cloud</h4>
+                                    <p class="text-[9px] text-slate-400">有一点酸涩和潮湿</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: Choose Hideout -->
+                    <div id="step-panel-2" class="step-panel space-y-4 flex-grow flex flex-col justify-center hidden">
+                        <div>
+                            <p class="text-[10px] uppercase tracking-wider text-emerald-700 font-bold mb-0.5">Ritual Step 02</p>
+                            <h3 class="text-lg md:text-xl font-playful text-slate-800 leading-tight">2. 选择一个你会躲进去的地方</h3>
+                            <p class="text-slate-500 text-[11px]">这团安全微粒落入瓶内，决定灵兽避开嘈杂、筑造安全感的方式</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 my-1">
+                            <button onclick="selectHideout('cave', '古老洞穴', '🧱', '#78350f')" class="hideout-card bg-white hover:bg-stone-50 p-2.5 rounded-2xl border-2 border-slate-800 shadow-neo-sm transition-all text-center flex flex-col items-center gap-1.5 group">
+                                <div class="text-2xl bg-stone-100 w-10 h-10 rounded-full flex items-center justify-center border border-slate-300 group-hover:scale-105 transition-transform shadow-neo-sm">🧱</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">古老洞穴</h4>
+                                    <p class="text-[9px] text-slate-400">隔绝一切喧闹</p>
+                                </div>
+                            </button>
+                            <button onclick="selectHideout('glass', '温室玻璃房', '🌱', '#06b6d4')" class="hideout-card bg-white hover:bg-emerald-50 p-2.5 rounded-2xl border-2 border-slate-800 shadow-neo-sm transition-all text-center flex flex-col items-center gap-1.5 group">
+                                <div class="text-2xl bg-emerald-100 w-10 h-10 rounded-full flex items-center justify-center border border-slate-300 group-hover:scale-105 transition-transform shadow-neo-sm">🌱</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">温室玻璃房</h4>
+                                    <p class="text-[9px] text-slate-400">温润晴朗无风雨</p>
+                                </div>
+                            </button>
+                            <button onclick="selectHideout('clouds', '云端空海', '☁️', '#bae6fd')" class="hideout-card bg-white hover:bg-sky-50 p-2.5 rounded-2xl border-2 border-slate-800 shadow-neo-sm transition-all text-center flex flex-col items-center gap-1.5 group">
+                                <div class="text-2xl bg-sky-100 w-10 h-10 rounded-full flex items-center justify-center border border-slate-300 group-hover:scale-105 transition-transform shadow-neo-sm">☁️</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">云端空海</h4>
+                                    <p class="text-[9px] text-slate-400">失重漂浮彻底自由</p>
+                                </div>
+                            </button>
+                            <button onclick="selectHideout('books', '巨型旧书堆', '📚', '#d97706')" class="hideout-card bg-white hover:bg-amber-50 p-2.5 rounded-2xl border-2 border-slate-800 shadow-neo-sm transition-all text-center flex flex-col items-center gap-1.5 group">
+                                <div class="text-2xl bg-amber-100 w-10 h-10 rounded-full flex items-center justify-center border border-slate-300 group-hover:scale-105 transition-transform shadow-neo-sm">📚</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">巨型旧书堆</h4>
+                                    <p class="text-[9px] text-slate-400">墨香里的悠闲时光</p>
+                                </div>
+                            </button>
+                            <button onclick="selectHideout('deepsea', '寂静深海', '🐳', '#1e3a8a')" class="hideout-card bg-white hover:bg-blue-50 p-2.5 rounded-2xl border-2 border-slate-800 shadow-neo-sm transition-all text-center flex flex-col items-center gap-1.5 group">
+                                <div class="text-2xl bg-blue-100 w-10 h-10 rounded-full flex items-center justify-center border border-slate-300 group-hover:scale-105 transition-transform shadow-neo-sm">🐳</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">寂静深海</h4>
+                                    <p class="text-[9px] text-slate-400">只有心跳的幽蓝</p>
+                                </div>
+                            </button>
+                            <button onclick="selectHideout('blanket', '深陷入被窝', '🛌', '#f43f5e')" class="hideout-card bg-white hover:bg-rose-50 p-2.5 rounded-2xl border-2 border-slate-800 shadow-neo-sm transition-all text-center flex flex-col items-center gap-1.5 group">
+                                <div class="text-2xl bg-rose-100 w-10 h-10 rounded-full flex items-center justify-center border border-slate-300 group-hover:scale-105 transition-transform shadow-neo-sm">🛌</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">深陷入被窝</h4>
+                                    <p class="text-[9px] text-slate-400">塞满温度与踏实</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: Material Feed to AI -->
+                    <div id="step-panel-3" class="step-panel space-y-4 flex-grow flex flex-col justify-center hidden">
+                        <div>
+                            <p class="text-[10px] uppercase tracking-wider text-emerald-700 font-bold mb-0.5">Ritual Step 03</p>
+                            <h3 class="text-lg md:text-xl font-playful text-slate-800 leading-tight">3. 把一块材质交给 AI 观察</h3>
+                            <p class="text-slate-500 text-[11px]">添加这颗材质星屑，会重新编织灵兽皮肤、羽毛的独特触感与肌理</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 my-1">
+                            <button onclick="selectMaterial('plush', '暖绒绒 (Plush)', '🧶', '#f472b6')" class="material-btn p-2.5 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-800 shadow-neo-sm transition-all text-left flex items-center gap-2">
+                                <span class="text-xl">🧶</span>
+                                <div>
+                                    <div class="text-xs font-bold">暖绒绒</div>
+                                    <div class="text-[9px] text-slate-400">细软治愈安全棉</div>
+                                </div>
+                            </button>
+                            <button onclick="selectMaterial('ceramic', '微凉骨瓷 (Ceramic)', '🏺', '#f1f5f9')" class="material-btn p-2.5 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-800 shadow-neo-sm transition-all text-left flex items-center gap-2">
+                                <span class="text-xl">🏺</span>
+                                <div>
+                                    <div class="text-xs font-bold">微凉骨瓷</div>
+                                    <div class="text-[9px] text-slate-400">清透灵敏水晶心</div>
+                                </div>
+                            </button>
+                            <button onclick="selectMaterial('metal', '冷峻液金 (Metal)', '🔩', '#cbd5e1')" class="material-btn p-2.5 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-800 shadow-neo-sm transition-all text-left flex items-center gap-2">
+                                <span class="text-xl">🔩</span>
+                                <div>
+                                    <div class="text-xs font-bold">冷峻液金</div>
+                                    <div class="text-[9px] text-slate-400">坚硬隔断一切打量</div>
+                                </div>
+                            </button>
+                            <button onclick="selectMaterial('jelly', '果冻胶质 (Jelly)', '🍧', '#34d399')" class="material-btn p-2.5 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-800 shadow-neo-sm transition-all text-left flex items-center gap-2">
+                                <span class="text-xl">🍧</span>
+                                <div>
+                                    <div class="text-xs font-bold">果冻胶质</div>
+                                    <div class="text-[9px] text-slate-400">弹牙半透的澄澈</div>
+                                </div>
+                            </button>
+                            <button onclick="selectMaterial('fabric', '素朴粗织 (Fabric)', '🧵', '#fef08a')" class="material-btn p-2.5 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-800 shadow-neo-sm transition-all text-left flex items-center gap-2">
+                                <span class="text-xl">🧵</span>
+                                <div>
+                                    <div class="text-xs font-bold">素朴粗织</div>
+                                    <div class="text-[9px] text-slate-400">温厚有呼吸的纹路</div>
+                                </div>
+                            </button>
+                            <button onclick="selectMaterial('stone', '厚重原石 (Stone)', '🪨', '#475569')" class="material-btn p-2.5 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-800 shadow-neo-sm transition-all text-left flex items-center gap-2">
+                                <span class="text-xl">🪨</span>
+                                <div>
+                                    <div class="text-xs font-bold">厚重原石</div>
+                                    <div class="text-[9px] text-slate-400">不动如山的稳重</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: Hidden State -->
+                    <div id="step-panel-4" class="step-panel space-y-4 flex-grow flex flex-col justify-center hidden">
+                        <div>
+                            <p class="text-[10px] uppercase tracking-wider text-emerald-700 font-bold mb-0.5">Ritual Step 04</p>
+                            <h3 class="text-lg md:text-xl font-playful text-slate-800 leading-tight">4. 选择一个你在白天“不常展示”的状态</h3>
+                            <p class="text-slate-500 text-[11px]">这块人格碎皮长出代表隐藏属性的耳朵、角、甚至特殊的守护天线</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 w-full">
+                            <button onclick="selectHiddenState('sensitive', '总是过于敏感了', '👁️', '#2dd4bf')" class="hidden-state-btn flex items-center gap-3 bg-white p-2.5 rounded-2xl border-2 border-slate-800 shadow-neo-sm hover:bg-emerald-50 transition-all text-left">
+                                <span class="text-xl bg-emerald-100 w-9 h-9 flex items-center justify-center rounded-xl border border-slate-800 shadow-neo-sm">👁️</span>
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-slate-800 text-xs">总是过于敏感</h4>
+                                    <p class="text-[9px] text-slate-500">引起内心斑斓的涟漪</p>
+                                </div>
+                            </button>
+                            <button onclick="selectHiddenState('competitive', '其实胜负欲极强', '🏆', '#f59e0b')" class="hidden-state-btn flex items-center gap-3 bg-white p-2.5 rounded-2xl border-2 border-slate-800 shadow-neo-sm hover:bg-emerald-50 transition-all text-left">
+                                <span class="text-xl bg-amber-100 w-9 h-9 flex items-center justify-center rounded-xl border border-slate-800 shadow-neo-sm">🏆</span>
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-slate-800 text-xs">胜负欲极其旺盛</h4>
+                                    <p class="text-[9px] text-slate-500">表面佛系其实很想赢</p>
+                                </div>
+                            </button>
+                            <button onclick="selectHiddenState('dependent', '渴望绝对的依赖', '🍼', '#fda4af')" class="hidden-state-btn flex items-center gap-3 bg-white p-2.5 rounded-2xl border-2 border-slate-800 shadow-neo-sm hover:bg-emerald-50 transition-all text-left">
+                                <span class="text-xl bg-rose-100 w-9 h-9 flex items-center justify-center rounded-xl border border-slate-800 shadow-neo-sm">🍼</span>
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-slate-800 text-xs">渴望绝对的依赖</h4>
+                                    <p class="text-[9px] text-slate-500">想要缩一团被温柔抱住</p>
+                                </div>
+                            </button>
+                            <button onclick="selectHiddenState('introvert', '极度害怕被打扰', '🚪', '#818cf8')" class="hidden-state-btn flex items-center gap-3 bg-white p-2.5 rounded-2xl border-2 border-slate-800 shadow-neo-sm hover:bg-emerald-50 transition-all text-left">
+                                <span class="text-xl bg-purple-100 w-9 h-9 flex items-center justify-center rounded-xl border border-slate-800 shadow-neo-sm">🚪</span>
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-slate-800 text-xs">极害怕被强行打扰</h4>
+                                    <p class="text-[9px] text-slate-500">社交精力极易耗损一空</p>
+                                </div>
+                            </button>
+                            <button onclick="selectHiddenState('softheart', '受挫也极其心软', '💖', '#f43f5e')" class="hidden-state-btn col-span-1 md:col-span-2 flex items-center gap-3 bg-white p-2.5 rounded-2xl border-2 border-slate-800 shadow-neo-sm hover:bg-emerald-50 transition-all text-left">
+                                <span class="text-xl bg-pink-100 w-9 h-9 flex items-center justify-center rounded-xl border border-slate-800 shadow-neo-sm">💖</span>
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-slate-800 text-xs">软弱又容易心软</h4>
+                                    <p class="text-[9px] text-slate-500">受了委屈后，一句温暖的真心话瞬间就能冰释前嫌</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 5: Companionship Style -->
+                    <div id="step-panel-5" class="step-panel space-y-4 flex-grow flex flex-col justify-center hidden">
+                        <div>
+                            <p class="text-[10px] uppercase tracking-wider text-emerald-700 font-bold mb-0.5">Ritual Step 05</p>
+                            <h3 class="text-lg md:text-xl font-playful text-slate-800 leading-tight">5. 选择你希望它怎么陪你</h3>
+                            <p class="text-slate-500 text-[11px]">这滴融合剂将填满瓶口，决定灵兽日常陪你时的神态（星星眼、治愈眼或毒舌脸）</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+                            <button onclick="selectCompanionStyle('quiet', '安静地蜷缩待着', '🧸', '#cbd5e1')" class="companion-btn bg-white hover:bg-slate-50 p-3 rounded-2xl border-2 border-slate-800 shadow-neo-sm flex items-center gap-3 text-left transition-all">
+                                <span class="text-2xl">🧸</span>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">安静地蜷缩在一旁</h4>
+                                    <p class="text-[9px] text-slate-400">桌面上温顺的小背景</p>
+                                </div>
+                            </button>
+                            <button onclick="selectCompanionStyle('roast', '时不时幽默吐槽', '😼', '#ea580c')" class="companion-btn bg-white hover:bg-slate-50 p-3 rounded-2xl border-2 border-slate-800 shadow-neo-sm flex items-center gap-3 text-left transition-all">
+                                <span class="text-2xl">😼</span>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">傲娇幽默地吐槽我</h4>
+                                    <p class="text-[9px] text-slate-400">用犀利幽默打破生活小确丧</p>
+                                </div>
+                            </button>
+                            <button onclick="selectCompanionStyle('cheer', '无条件疯狂鼓励', '💫', '#fbbf24')" class="companion-btn bg-white hover:bg-slate-50 p-3 rounded-2xl border-2 border-slate-800 shadow-neo-sm flex items-center gap-3 text-left transition-all">
+                                <span class="text-2xl">💫</span>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">无底线疯狂鼓励我</h4>
+                                    <p class="text-[9px] text-slate-400">永远热烈欢呼觉得你最厉害</p>
+                                </div>
+                            </button>
+                            <button onclick="selectCompanionStyle('daze', '陪你快乐地发呆', '🎈', '#e9d5ff')" class="companion-btn bg-white hover:bg-slate-50 p-3 rounded-2xl border-2 border-slate-800 shadow-neo-sm flex items-center gap-3 text-left transition-all">
+                                <span class="text-2xl">🎈</span>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-xs">陪我快乐地发呆</h4>
+                                    <p class="text-[9px] text-slate-400">悠悠吐气，把放空当成艺术</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Footer Navigation Buttons inside the Card -->
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center bg-slate-50/50 p-2.5 rounded-2xl shrink-0">
+                        <button id="btn-back" onclick="prevStep()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 font-bold rounded-xl border-2 border-slate-800 shadow-neo-sm neo-btn text-xs flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <span>返回</span>
+                        </button>
+                        <button id="btn-next" onclick="nextStep()" class="px-5 py-2 bg-emerald-400 hover:bg-emerald-500 text-white font-bold rounded-xl border-2 border-slate-800 shadow-neo-sm neo-btn text-xs flex items-center gap-2 disabled:opacity-50" disabled>
+                            <span id="next-btn-text">继续注入</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- AI ANALYSIS LOADING SCREEN WITH DETAILED COLOR BLENDING VESSEL -->
+        <div id="screen-analysis" class="w-full max-w-lg bg-white rounded-[32px] neo-border shadow-neo-lg p-6 text-center hidden">
+            
+            <div class="relative w-40 h-52 mx-auto mb-4 flex items-center justify-center">
+                <div class="absolute inset-4 rounded-full bg-emerald-200/40 blur-xl animate-pulse"></div>
+                <div id="analysis-jar-container" class="w-28 h-36 relative z-10 transition-transform duration-1000">
+                    <svg id="analysis-flask-svg" viewBox="0 0 100 130" class="w-full h-full drop-shadow-md">
+                        <defs>
+                            <clipPath id="analysis-flask-inside">
+                                <path d="M 37.5,18 L 62.5,18 L 62.5,28 L 85.5,42.5 L 85.5,115.5 C 85.5,121.5 79.5,126.5 73,126.5 L 27,126.5 C 20.5,126.5 14.5,121.5 14.5,115.5 L 14.5,42.5 L 37.5,28 Z" />
+                            </clipPath>
+                        </defs>
+
+                        <g clip-path="url(#analysis-flask-inside)">
+                            <rect x="0" y="0" width="100" height="130" fill="#f8fafc" opacity="0.6" />
+                            <path id="analysis-liquid-layer-1" d="M -20,104 Q 10,100 40,104 T 120,104 L 120,135 L -20,135 Z" fill="#e2e8f0" class="transition-all duration-[2500ms] ease-in-out animate-wave-slow" />
+                            <path id="analysis-liquid-layer-2" d="M -20,81 Q 15,77 45,81 T 120,81 L 120,105 L -20,105 Z" fill="#e2e8f0" class="transition-all duration-[2500ms] ease-in-out animate-wave" />
+                            <path id="analysis-liquid-layer-3" d="M -20,58 Q 10,54 40,58 T 120,58 L 120,82 L -20,82 Z" fill="#e2e8f0" class="transition-all duration-[2500ms] ease-in-out animate-wave-slow" />
+                            <path id="analysis-liquid-layer-4" d="M -20,35 Q 15,31 45,35 T 120,35 L 120,59 L -20,59 Z" fill="#e2e8f0" class="transition-all duration-[2500ms] ease-in-out animate-wave" />
+                            <path id="analysis-liquid-layer-5" d="M -20,12 Q 10,8 40,12 T 120,12 L 120,36 L -20,36 Z" fill="#e2e8f0" class="transition-all duration-[2500ms] ease-in-out animate-wave-slow" />
+                        </g>
+
+                        <path d="M 35,16 L 65,16 L 65,28 L 88,42 L 88,118 C 88,124 82,129 74,129 L 26,129 C 18,129 12,124 12,118 L 12,42 L 35,28 Z" fill="none" stroke="#1e293b" stroke-width="4.5" stroke-linejoin="round" />
+                        <path d="M 18,50 L 18,110" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.4" />
+                        <g id="analysis-flask-cork">
+                            <path d="M 38,4 L 62,4 L 60,15 L 40,15 Z" fill="#b45309" stroke="#1e293b" stroke-width="3" />
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-playful tracking-wide text-slate-800 mb-1">灵兽观测局正在运作中...</h3>
+            
+            <div class="bg-slate-50 border-2 border-slate-800 rounded-2xl p-4 text-left space-y-1.5 font-mono text-xs text-slate-600 shadow-neo-sm h-32 overflow-hidden relative">
+                <div id="loading-terminal" class="space-y-1">
+                    <p class="text-emerald-600 font-bold">&gt; 准备提取情绪配方材料...</p>
+                </div>
+                <div class="absolute bottom-2 right-4 flex items-center gap-1.5 text-emerald-500 animate-pulse">
+                    <i class="fa-solid fa-circle text-[8px]"></i>
+                    <span class="text-[10px] font-bold">观测中</span>
+                </div>
+            </div>
+
+            <p class="text-slate-400 text-[11px] mt-4">情绪液体正在瓶内缓缓融为一体，请保留片刻空闲...</p>
+        </div>
+
+        <!-- GENERATED RESULT SCREEN -->
+        <div id="screen-result" class="w-full max-w-5xl bg-white rounded-[32px] neo-border shadow-neo-lg overflow-hidden hidden flex flex-col md:flex-row transform transition-all duration-500 lg:h-[500px]">
+            <!-- Left Side: Interactive Dynamic Pet Card -->
+            <div class="md:w-5/12 bg-emerald-50 p-4 flex flex-col items-center justify-between border-b-4 md:border-b-0 md:border-r-4 border-slate-800 relative min-h-[300px]">
+                <div class="absolute top-3 left-3 bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest px-2.5 py-1 rounded-full shadow-neo-sm">
+                    No. 0824 SPIRIT
+                </div>
+                
+                <div class="w-full flex-grow flex items-center justify-center my-4 relative">
+                    <div class="absolute w-44 h-44 bg-white/60 rounded-full border-4 border-slate-800 shadow-neo filter blur-md animate-aura opacity-30"></div>
+                    <div id="result-svg-holder" class="w-56 h-56 z-10 animate-float-slow">
+                        <!-- Procedural SVG goes here -->
+                    </div>
+                </div>
+
+                <button onclick="pokeSpiritBeast()" class="bg-white hover:bg-slate-100 text-[11px] font-bold px-3 py-1.5 rounded-xl border-2 border-slate-800 shadow-neo-sm flex items-center gap-1.5 neo-btn">
+                    <i class="fa-solid fa-hand-pointer text-emerald-400"></i>
+                    带它回家
+                </button>
+            </div>
+
+            <!-- Right Side: Detailed analysis details & Actions -->
+            <div class="md:w-7/12 p-6 flex flex-col justify-between space-y-4 overflow-y-auto lg:overflow-hidden min-h-0">
+                <div class="space-y-3 min-h-0 overflow-y-auto pr-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span id="res-keyword" class="bg-emerald-400 text-white font-bold text-[10px] px-2.5 py-0.5 rounded-full border-2 border-slate-800 shadow-neo-sm transform -rotate-1">表面松弛型</span>
+                        <span id="res-material" class="bg-indigo-100 text-indigo-800 text-[9px] font-bold px-2 py-0.5 rounded-full border-2 border-slate-800 shadow-neo-sm">🧶 暖绒绒质地</span>
+                        <span id="res-hideout" class="bg-amber-100 text-amber-800 text-[9px] font-bold px-2 py-0.5 rounded-full border-2 border-slate-800 shadow-neo-sm">🛌 睡在被窝里</span>
+                    </div>
+
+                    <div>
+                        <h2 id="res-name" class="font-playful text-2xl text-slate-800 leading-none">阿噗洞洞</h2>
+                        <p class="text-[9px] text-slate-400 mt-1 uppercase tracking-widest">Your Private Soul Mascot</p>
+                    </div>
+
+                    <div class="bg-slate-50 border-4 border-slate-800 p-3 rounded-2xl shadow-neo relative bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:12px_12px]">
+                        <p class="text-[9px] font-bold text-slate-400 uppercase mb-0.5">💬 口头禅</p>
+                        <p id="res-quote" class="font-bold text-slate-800 text-base font-playful leading-tight">“今天也可以先躲避一下下。”</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <h4 class="font-bold text-slate-700 text-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-feather-pointed text-emerald-500"></i>
+                                灵兽性格小传
+                            </h4>
+                            <p id="res-description" class="text-slate-600 text-[11px] leading-relaxed bg-slate-50/50 p-2.5 rounded-xl border border-slate-200">
+                                它很敏感，但会假装无所谓。总是习惯把那些没有说出口的话，悄悄编织在自己的羽毛里。
+                            </p>
+                        </div>
+
+                        <div class="space-y-1">
+                            <h4 class="font-bold text-slate-700 text-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-book-open text-emerald-500"></i>
+                                隐秘生活故事
+                            </h4>
+                            <p id="res-story" class="text-slate-600 text-[11px] leading-relaxed bg-slate-50/50 p-2.5 rounded-xl border border-slate-200">
+                                它住在一只旧杯子的阴影里，专门收集人类没说出口的话。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t-2 border-slate-100 shrink-0">
+                    <button onclick="keepAsDesktopPet()" class="py-2 bg-emerald-400 hover:bg-emerald-500 text-white font-playful text-sm rounded-xl border-2 border-slate-800 shadow-neo hover:shadow-none transition-all text-center flex items-center justify-center gap-2 neo-btn">
+                        <i class="fa-solid fa-circle-chevron-down animate-bounce"></i>
+                        搬到网页右下角陪伴我
+                    </button>
+                    <button onclick="generatePoster()" class="py-2 bg-white hover:bg-slate-50 text-slate-800 font-playful text-sm rounded-xl border-2 border-slate-800 shadow-neo hover:shadow-none transition-all text-center flex items-center justify-center gap-2 neo-btn">
+                        <i class="fa-solid fa-download"></i>
+                        导出精美灵兽海报
+                    </button>
+                </div>
+                
+                <div class="flex justify-between items-center text-[10px] text-slate-400 pt-1 shrink-0">
+                    <span>分享到社交身份，唤起共鸣</span>
+                    <button onclick="resetRitual()" class="hover:text-emerald-500 underline font-semibold">重新进行情绪凝聚仪式</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Poster Canvas Exporter (Hidden on UI) -->
+    <canvas id="poster-canvas" class="hidden" width="800" height="1200"></canvas>
+
+    <!-- Simple Footer credits -->
+    <footer class="w-full max-w-6xl mx-auto px-6 py-2 text-center text-[10px] text-slate-400 z-10 border-t border-slate-200/50 shrink-0">
+        <p>© 2026 弹弹兽生成器 • 倾听内心的声音 • 灵感源于 Woongjin Children's Philosophy & Duolingo Design Style (ef64682ba45b0998c44a6e91d441fb5d.jpg)</p>
+    </footer>
+
+    <!-- INTERACTIVE FLOATING DESKTOP PET & CHAT WINDOW -->
+    <div id="desktop-pet" class="fixed bottom-6 right-6 z-50 flex flex-col items-end hidden select-none pointer-events-none group">
+        
+        <!-- Live AI Chat Window Container -->
+        <div id="pet-chat-window" class="w-80 md:w-96 bg-white border-4 border-slate-800 rounded-3xl shadow-neo-xl mb-3 flex flex-col hidden pointer-events-auto overflow-hidden transform origin-bottom-right transition-all duration-300 scale-95 opacity-0">
+            <!-- Header bar of Chat -->
+            <div class="bg-slate-100 border-b-4 border-slate-800 p-3 flex justify-between items-center bg-[radial-gradient(#e2e8f0_1.5px,transparent_1.5px)] [background-size:12px_12px]">
+                <div class="flex items-center gap-2.5">
+                    <div id="chat-header-avatar" class="w-8 h-8 rounded-full border-2 border-slate-800 bg-white p-0.5 flex items-center justify-center overflow-hidden">
+                        <!-- Dynamic miniature live SVG goes here -->
+                    </div>
+                    <div>
+                        <h4 id="chat-header-name" class="font-playful text-sm text-slate-800 font-bold leading-none">阿噗洞洞</h4>
+                        <p id="chat-header-keyword" class="text-[9px] text-emerald-800 font-bold bg-emerald-100 border border-emerald-300 px-1.5 py-0.5 rounded-md mt-1 inline-block">表面松弛型</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <!-- Global Voice Speak Mode toggle button -->
+                    <button id="btn-toggle-tts" onclick="toggleTtsMode()" class="w-7 h-7 rounded-lg border-2 border-slate-800 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 flex items-center justify-center text-xs shadow-neo-sm neo-btn transition-colors" title="开启语音回答功能">
+                        <i id="tts-icon" class="fa-solid fa-volume-high animate-pulse"></i>
+                    </button>
+                    <!-- Minimize Chat -->
+                    <button onclick="minimizeChat()" class="w-7 h-7 rounded-lg border-2 border-slate-800 bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center text-xs shadow-neo-sm neo-btn">
+                        <i class="fa-solid fa-minus"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages Log Container -->
+            <div id="chat-messages" class="flex-grow p-4 h-64 overflow-y-auto space-y-3 bg-stone-50 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px]">
+                <!-- Initial Welcome bubble -->
+                <div class="flex items-start gap-2.5">
+                    <div id="chat-welcome-avatar" class="w-7 h-7 rounded-full border border-slate-800 bg-emerald-100 flex-shrink-0 flex items-center justify-center overflow-hidden p-0.5">
+                        <!-- Tiny avatar SVG -->
+                    </div>
+                    <div class="bg-white border-2 border-slate-800 p-2.5 rounded-2xl shadow-neo-sm max-w-[78%]">
+                        <p class="text-xs text-slate-800 leading-relaxed font-semibold">呼呼~ 终于把你等来啦。有什么烦心事或者有趣的心情，都可以悄悄和我说哦！本兽绝对保密！</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Suggestion Quick-Reply Pills -->
+            <div class="px-3 py-1.5 bg-slate-50 border-t-2 border-slate-200 flex gap-1.5 overflow-x-auto whitespace-nowrap shrink-0 scrollbar-none scroll-smooth">
+                <button onclick="sendQuickMessage('摸摸你，今天有点累了')" class="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-700 border-2 border-slate-800 px-2 py-1 rounded-full shadow-neo-sm neo-btn">💤 摸摸你，有点累</button>
+                <button onclick="sendQuickMessage('世界好吵哦，我想躲在我们的避风港')" class="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-700 border-2 border-slate-800 px-2 py-1 rounded-full shadow-neo-sm neo-btn">🚪 我想躲起来</button>
+                <button onclick="sendQuickMessage('给我讲一个你居住地的神奇故事吧')" class="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-700 border-2 border-slate-800 px-2 py-1 rounded-full shadow-neo-sm neo-btn">📖 讲个故事吧</button>
+                <button onclick="sendQuickMessage('可以交个朋友吗')" class="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-700 border-2 border-slate-800 px-2 py-1 rounded-full shadow-neo-sm neo-btn">🤝 交个朋友吧</button>
+            </div>
+
+            <!-- Typing Input field and Audio Trigger Mic -->
+            <div class="p-3 bg-white border-t-4 border-slate-800 flex items-center gap-2 shrink-0">
+                <!-- Native Speech Recognition mic trigger -->
+                <button id="btn-voice-input" onclick="toggleVoiceInput()" class="w-10 h-10 rounded-xl border-2 border-slate-800 bg-amber-100 hover:bg-amber-200 text-amber-800 flex items-center justify-center shadow-neo-sm neo-btn shrink-0" title="语音倾诉 (点击说话，再次点击完成)">
+                    <i id="voice-input-icon" class="fa-solid fa-microphone"></i>
+                </button>
+                
+                <input type="text" id="chat-input" onkeydown="handleChatKeydown(event)" placeholder="跟灵兽说点悄悄话吧..." class="flex-grow px-3 py-2 text-xs rounded-xl border-2 border-slate-300 focus:outline-none focus:border-emerald-500 bg-slate-50 font-medium">
+                
+                <button onclick="sendChatMessage()" class="w-10 h-10 rounded-xl border-2 border-slate-800 bg-emerald-400 hover:bg-emerald-500 text-white flex items-center justify-center shadow-neo-sm neo-btn shrink-0">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Floating Speech Bubble -->
+        <div id="pet-bubble" class="bg-white border-4 border-slate-800 rounded-2xl p-3 shadow-neo mb-2 max-w-xs transition-all duration-300 opacity-0 transform translate-y-2 pointer-events-auto cursor-pointer" onclick="openChatWindow()">
+            <p id="pet-speech" class="text-xs font-bold text-slate-800 font-playful leading-relaxed">喵~</p>
+        </div>
+        
+        <!-- Live Desktop Pet Wrapper -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <!-- Close/Retire Button -->
+            <button onclick="dismissDesktopPet()" class="w-6 h-6 rounded-full bg-rose-400 hover:bg-rose-500 text-white text-[10px] neo-border shadow-neo-sm flex items-center justify-center neo-btn opacity-0 group-hover:opacity-100 transition-opacity" title="送别灵兽">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <!-- Spirit beast clickable body -->
+            <div id="pet-body-holder" onclick="openChatWindow()" class="w-20 h-20 cursor-pointer transform hover:scale-105 active:scale-95 transition-all animate-float">
+                <!-- Live SVG injected -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Background music simulation/sfx (Tone JS or safe synth wrapper) -->
+    <script>
+        class CuteSynth {
+            constructor() {
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+            playTone(freq, type, duration) {
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type || 'sine';
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+            playSelect() {
+                this.playTone(523.25, 'triangle', 0.15); // C5
+                setTimeout(() => this.playTone(659.25, 'triangle', 0.15), 80); // E5
+            }
+            playSuccess() {
+                this.playTone(523.25, 'sine', 0.1); 
+                setTimeout(() => this.playTone(659.25, 'sine', 0.1), 100); 
+                setTimeout(() => this.playTone(783.99, 'sine', 0.1), 200); 
+                setTimeout(() => this.playTone(1046.50, 'sine', 0.3), 300); // High C
+            }
+            playChirp() {
+                this.playTone(880, 'sine', 0.08);
+                setTimeout(() => this.playTone(1200, 'sine', 0.08), 50);
+            }
+        }
+        const sfx = new CuteSynth();
+    </script>
+
+    <script>
+        /* Interactive Application State */
+        const ritualState = {
+            step: 1,
+            choices: {
+                emotion: null,      
+                emotionLabel: '',
+                emotionColor: '#94a3b8', 
+                emotionEmoji: '💭',
+                hideout: null,      
+                hideoutLabel: '',
+                hideoutEmoji: '',
+                hideoutColor: '',
+                material: null,     
+                materialLabel: '',
+                materialEmoji: '',
+                materialColor: '',
+                hiddenState: null,  
+                hiddenStateLabel: '',
+                hiddenStateEmoji: '',
+                hiddenStateColor: '',
+                companionStyle: null, 
+                companionStyleLabel: '',
+                companionStyleEmoji: '',
+                companionStyleColor: ''
+            },
+            apiConfig: {
+                apiKey: localStorage.getItem('gemini_api_key') || ''
+            },
+            spiritData: null,
+            // AI Chat State
+            chatHistory: [],
+            ttsEnabled: true,
+            isRecording: false,
+            recognition: null,
+            currentAudio: null
+        };
+
+        // On document ready
+        window.addEventListener('DOMContentLoaded', () => {
+            if (ritualState.apiConfig.apiKey) {
+                document.getElementById('api-key-input').value = ritualState.apiConfig.apiKey;
+            }
+            // Initialize Web Speech Recognition if supported
+            initSpeechRecognition();
+        });
+
+        /* Setup settings actions */
+        function toggleApiSettings() {
+            const modal = document.getElementById('api-modal');
+            modal.classList.toggle('hidden');
+        }
+
+        function saveApiSettings() {
+            const key = document.getElementById('api-key-input').value.trim();
+            ritualState.apiConfig.apiKey = key;
+            localStorage.setItem('gemini_api_key', key);
+            toggleApiSettings();
+            sfx.playSelect();
+        }
+
+        /* Screen Navigation & Ritual Controls */
+        function startRitual() {
+            sfx.playSelect();
+            document.getElementById('screen-intro').classList.add('hidden');
+            document.getElementById('screen-ritual').classList.remove('hidden');
+            renderStep();
+        }
+
+        function renderStep() {
+            document.querySelectorAll('.step-panel').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`step-panel-${ritualState.step}`).classList.remove('hidden');
+            document.getElementById('step-num-badge').textContent = ritualState.step;
+            
+            const titles = [
+                "正在读取当前情绪底色...",
+                "选择一个你会躲进去的地方...",
+                "把一块材质交给 AI 观察...",
+                "选择一个你不常展示的状态...",
+                "选择你希望灵兽怎么陪伴你..."
+            ];
+            document.getElementById('step-title').textContent = titles[ritualState.step - 1];
+
+            const dots = document.querySelectorAll('.step-dot');
+            dots.forEach((dot, index) => {
+                if (index < ritualState.step) {
+                    dot.classList.remove('bg-slate-200');
+                    dot.classList.add('bg-emerald-400');
+                } else {
+                    dot.classList.remove('bg-emerald-400');
+                    dot.classList.add('bg-slate-200');
+                }
+            });
+
+            updateFlaskReactorLiquid();
+
+            const btnBack = document.getElementById('btn-back');
+            if (ritualState.step === 1) {
+                btnBack.classList.add('invisible');
+            } else {
+                btnBack.classList.remove('invisible');
+            }
+
+            const nextBtnText = document.getElementById('next-btn-text');
+            if (ritualState.step === 5) {
+                nextBtnText.textContent = "完成反应，唤醒灵兽！";
+            } else {
+                nextBtnText.textContent = "继续注入";
+            }
+
+            validateCurrentStep();
+        }
+
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : { r: 0, g: 0, b: 0 };
+        }
+
+        function rgbToHex(r, g, b) {
+            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+        }
+
+        function calculateBlendedColor() {
+            const activeColors = [];
+            if (ritualState.choices.emotionColor) activeColors.push(ritualState.choices.emotionColor);
+            if (ritualState.choices.hideoutColor) activeColors.push(ritualState.choices.hideoutColor);
+            if (ritualState.choices.materialColor) activeColors.push(ritualState.choices.materialColor);
+            if (ritualState.choices.hiddenStateColor) activeColors.push(ritualState.choices.hiddenStateColor);
+            if (ritualState.choices.companionStyleColor) activeColors.push(ritualState.choices.companionStyleColor);
+
+            if (activeColors.length === 0) return '#cbd5e1';
+
+            let r = 0, g = 0, b = 0;
+            activeColors.forEach(hex => {
+                const rgb = hexToRgb(hex);
+                r += rgb.r;
+                g += rgb.g;
+                b += rgb.b;
+            });
+            r = Math.round(r / activeColors.length);
+            g = Math.round(g / activeColors.length);
+            b = Math.round(b / activeColors.length);
+
+            return rgbToHex(r, g, b);
+        }
+
+        function updateFlaskReactorLiquid() {
+            const cork = document.getElementById('flask-cork');
+            const hint = document.getElementById('reactor-hint');
+            
+            const layers = [
+                { id: 'liquid-layer-1', color: ritualState.choices.emotionColor, active: ritualState.step >= 1 && ritualState.choices.emotion },
+                { id: 'liquid-layer-2', color: ritualState.choices.hideoutColor, active: ritualState.step >= 2 && ritualState.choices.hideout },
+                { id: 'liquid-layer-3', color: ritualState.choices.materialColor, active: ritualState.step >= 3 && ritualState.choices.material },
+                { id: 'liquid-layer-4', color: ritualState.choices.hiddenStateColor, active: ritualState.step >= 4 && ritualState.choices.hiddenState },
+                { id: 'liquid-layer-5', color: ritualState.choices.companionStyleColor, active: ritualState.step >= 5 && ritualState.choices.companionStyle }
+            ];
+
+            layers.forEach(layer => {
+                const el = document.getElementById(layer.id);
+                if (layer.active) {
+                    el.style.opacity = "1";
+                    el.setAttribute('fill', layer.color || '#cbd5e1');
+                } else {
+                    el.style.opacity = "0";
+                }
+            });
+
+            const blendColor = calculateBlendedColor();
+            const blendOverlay = document.getElementById('liquid-ambient-blend');
+            blendOverlay.setAttribute('fill', blendColor);
+
+            let basePercentage = (ritualState.step - 1) * 20;
+            let currentKey = getCurrentStepKey();
+            if (ritualState.choices[currentKey]) {
+                basePercentage += 20;
+            }
+
+            if (basePercentage >= 100) {
+                cork.style.transform = "translateY(0px)"; 
+                cork.style.opacity = "1";
+                hint.textContent = "✨ 反应圆满！情绪之瓶已封口";
+                hint.classList.add('bg-emerald-100', 'text-emerald-800');
+            } else {
+                cork.style.transform = "translateY(-12px)"; 
+                cork.style.opacity = "0.7";
+                hint.classList.remove('bg-emerald-100', 'text-emerald-800');
+                
+                if (ritualState.choices[currentKey]) {
+                    hint.textContent = `🧬 已融合第 ${ritualState.step} 层：${getSelectionLabel(currentKey)}`;
+                } else {
+                    hint.textContent = `🔮 待注入第 ${ritualState.step} 层元素...`;
+                }
+            }
+        }
+
+        function getCurrentStepKey() {
+            switch(ritualState.step) {
+                case 1: return 'emotion';
+                case 2: return 'hideout';
+                case 3: return 'material';
+                case 4: return 'hiddenState';
+                case 5: return 'companionStyle';
+            }
+            return '';
+        }
+
+        function getSelectionLabel(key) {
+            return ritualState.choices[`${key}Label`] || '';
+        }
+
+        function pushElementToJar(stepIndex, emoji) {
+            const partEl = document.getElementById(`particle-step-${stepIndex}`);
+            if (!partEl) return;
+            
+            partEl.textContent = emoji;
+            partEl.classList.remove('opacity-0', 'translate-y-4', 'scale-50');
+            partEl.classList.add('opacity-100', 'translate-y-0', 'scale-100', 'animate-float');
+            
+            const container = document.getElementById('jar-container');
+            container.classList.add('scale-105', 'rotate-1');
+            setTimeout(() => {
+                container.classList.remove('scale-105', 'rotate-1');
+            }, 300);
+        }
+
+        function nextStep() {
+            sfx.playSelect();
+            if (ritualState.step < 5) {
+                ritualState.step++;
+                renderStep();
+            } else {
+                triggerAnalysis();
+            }
+        }
+
+        function prevStep() {
+            sfx.playSelect();
+            if (ritualState.step > 1) {
+                ritualState.step--;
+                renderStep();
+            }
+        }
+
+        function validateCurrentStep() {
+            const btnNext = document.getElementById('btn-next');
+            let key = getCurrentStepKey();
+            if (ritualState.choices[key]) {
+                btnNext.removeAttribute('disabled');
+            } else {
+                btnNext.setAttribute('disabled', 'true');
+            }
+        }
+
+        /* STEP SELECTION HANDLERS */
+        function selectEmotion(type, label, color, emoji) {
+            sfx.playChirp();
+            ritualState.choices.emotion = type;
+            ritualState.choices.emotionLabel = label;
+            ritualState.choices.emotionColor = color;
+            ritualState.choices.emotionEmoji = emoji;
+
+            pushElementToJar(1, emoji);
+            
+            document.querySelectorAll('.emotion-cloud-btn').forEach(btn => {
+                if (btn.innerText.includes(label)) {
+                    btn.classList.add('bg-emerald-50', 'border-emerald-500');
+                } else {
+                    btn.classList.remove('bg-emerald-50', 'border-emerald-500');
+                }
+            });
+
+            updateFlaskReactorLiquid();
+            validateCurrentStep();
+        }
+
+        function selectHideout(type, label, emoji, color) {
+            sfx.playChirp();
+            ritualState.choices.hideout = type;
+            ritualState.choices.hideoutLabel = label;
+            ritualState.choices.hideoutEmoji = emoji;
+            ritualState.choices.hideoutColor = color;
+
+            pushElementToJar(2, emoji);
+
+            document.querySelectorAll('.hideout-card').forEach(btn => {
+                if (btn.innerText.includes(label)) {
+                    btn.classList.add('bg-emerald-50', 'border-emerald-500');
+                } else {
+                    btn.classList.remove('bg-emerald-50', 'border-emerald-500');
+                }
+            });
+
+            updateFlaskReactorLiquid();
+            validateCurrentStep();
+        }
+
+        function selectMaterial(type, label, emoji, color) {
+            sfx.playChirp();
+            ritualState.choices.material = type;
+            ritualState.choices.materialLabel = label;
+            ritualState.choices.materialEmoji = emoji;
+            ritualState.choices.materialColor = color;
+
+            pushElementToJar(3, emoji);
+
+            document.querySelectorAll('.material-btn').forEach(btn => {
+                if (btn.innerText.includes(label.split(' ')[0])) {
+                    btn.classList.add('bg-emerald-50', 'border-emerald-500');
+                } else {
+                    btn.classList.remove('bg-emerald-50', 'border-emerald-500');
+                }
+            });
+
+            updateFlaskReactorLiquid();
+            validateCurrentStep();
+        }
+
+        function selectHiddenState(type, label, emoji, color) {
+            sfx.playChirp();
+            ritualState.choices.hiddenState = type;
+            ritualState.choices.hiddenStateLabel = label;
+            ritualState.choices.hiddenStateEmoji = emoji;
+            ritualState.choices.hiddenStateColor = color;
+
+            pushElementToJar(4, emoji);
+
+            document.querySelectorAll('.hidden-state-btn').forEach(btn => {
+                if (btn.innerText.includes(label)) {
+                    btn.classList.add('bg-emerald-50', 'border-emerald-500');
+                } else {
+                    btn.classList.remove('bg-emerald-50', 'border-emerald-500');
+                }
+            });
+
+            updateFlaskReactorLiquid();
+            validateCurrentStep();
+        }
+
+        function selectCompanionStyle(type, label, emoji, color) {
+            sfx.playChirp();
+            ritualState.choices.companionStyle = type;
+            ritualState.choices.companionStyleLabel = label;
+            ritualState.choices.companionStyleEmoji = emoji;
+            ritualState.choices.companionStyleColor = color;
+
+            pushElementToJar(5, emoji);
+
+            document.querySelectorAll('.companion-btn').forEach(btn => {
+                if (btn.innerText.includes(label)) {
+                    btn.classList.add('bg-emerald-50', 'border-emerald-500');
+                } else {
+                    btn.classList.remove('bg-emerald-50', 'border-emerald-500');
+                }
+            });
+
+            updateFlaskReactorLiquid();
+            validateCurrentStep();
+        }
+
+        async function triggerAnalysis() {
+            document.getElementById('screen-ritual').classList.add('hidden');
+            document.getElementById('screen-analysis').classList.remove('hidden');
+
+            document.getElementById('analysis-liquid-layer-1').setAttribute('fill', ritualState.choices.emotionColor || '#3b82f6');
+            document.getElementById('analysis-liquid-layer-2').setAttribute('fill', ritualState.choices.hideoutColor || '#78350f');
+            document.getElementById('analysis-liquid-layer-3').setAttribute('fill', ritualState.choices.materialColor || '#f472b6');
+            document.getElementById('analysis-liquid-layer-4').setAttribute('fill', ritualState.choices.hiddenStateColor || '#2dd4bf');
+            document.getElementById('analysis-liquid-layer-5').setAttribute('fill', ritualState.choices.companionStyleColor || '#cbd5e1');
+
+            const analysisJar = document.getElementById('analysis-jar-container');
+            analysisJar.classList.add('animate-shake-magic');
+            void analysisJar.offsetHeight;
+
+            const blendedColor = calculateBlendedColor();
+            setTimeout(() => {
+                document.getElementById('analysis-liquid-layer-1').setAttribute('fill', blendedColor);
+                document.getElementById('analysis-liquid-layer-2').setAttribute('fill', blendedColor);
+                document.getElementById('analysis-liquid-layer-3').setAttribute('fill', blendedColor);
+                document.getElementById('analysis-liquid-layer-4').setAttribute('fill', blendedColor);
+                document.getElementById('analysis-liquid-layer-5').setAttribute('fill', blendedColor);
+            }, 100);
+
+            const term = document.getElementById('loading-terminal');
+            term.innerHTML = '<p class="text-emerald-600 font-bold">&gt; 准备提取情绪配方材料...</p>';
+
+            const logSteps = [
+                "正在读取你的情绪残影...",
+                "正在分析不常展示的隐藏一面...",
+                "多层色彩开始互相渗透与消融...",
+                "正在将五色魔法元素完美重组、融为一体...",
+                "融合完毕！正在唤醒你的专属非人类灵兽..."
+            ];
+
+            let logIndex = 0;
+            const logInterval = setInterval(() => {
+                if (logIndex < logSteps.length - 1) {
+                    logIndex++;
+                    const p = document.createElement('p');
+                    p.className = 'text-slate-600';
+                    p.innerHTML = `&gt; ${logSteps[logIndex]}`;
+                    term.appendChild(p);
+                    term.scrollTop = term.scrollHeight;
+                }
+            }, 700);
+
+            const prompt = `
+            分析用户的如下5种拼图选择：
+            1. 情绪状态：${ritualState.choices.emotionLabel} (情绪底色)
+            2. 隐藏安全所：${ritualState.choices.hideoutLabel} (避风港)
+            3. 内心皮肤材质：${ritualState.choices.materialLabel} (触觉感受)
+            4. 隐藏人格秘密：${ritualState.choices.hiddenStateLabel} (白昼下不可见的面具)
+            5. 陪伴需求：${ritualState.choices.companionStyleLabel} (陪伴倾听方式)
+
+            请结合“Woongjin 幼年儿童哲学经典文集”般唯美、温暖、带有一点点奇妙哲学思考的笔触，创造一个独特的“非人类弹弹兽”IP。
+            
+            输出一份严格的JSON数据。属性包含：
+            - name: 一个有点怪、奇妙又极其治愈的非人形名字（2-4字，例如：咕噜棉核、玻璃小眠、卷卷刺球、阿噗洞洞、野草石芽）
+            - keyword: 一个隐藏人格特质分类词（如：表面松弛型、柔软防御型、安静爆炸型、刺猬暖融型）
+            - description: 一段深入内心、具有共鸣感和轻微哲思的灵兽性格解析，说明它为什么在这个世上守护用户的隐秘角落（120字内）
+            - story: 它住在哪里、有什么奇妙的生活习惯和来历的小故事。富有诗意（150字内，例如：它住在一只旧杯子的阴影里，专门收集人类没说出口的话...）
+            - catchphrase: 它的温暖口头禅（如：今天也可以先躲一下/虚度光阴本身就是一件艺术品哦/世界真吵，我们回被窝吧）
+            `;
+
+            const fallbackPresets = getFallbackPresets();
+
+            try {
+                const apiKey = ritualState.apiConfig.apiKey || "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                name: { type: "STRING" },
+                                keyword: { type: "STRING" },
+                                description: { type: "STRING" },
+                                story: { type: "STRING" },
+                                catchphrase: { type: "STRING" }
+                            },
+                            required: ["name", "keyword", "description", "story", "catchphrase"]
+                        }
+                    }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error("Gemini API key missing or network block. Initiating local fallback presets.");
+                }
+
+                const result = await response.json();
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (jsonText) {
+                    ritualState.spiritData = JSON.parse(jsonText);
+                } else {
+                    throw new Error("Invalid structure returned");
+                }
+
+            } catch (err) {
+                console.warn("API Exception fallback:", err);
+                ritualState.spiritData = fallbackPresets;
+            } finally {
+                clearInterval(logInterval);
+                sfx.playSuccess();
+                setTimeout(() => {
+                    analysisJar.classList.remove('animate-shake-magic');
+                    displayResult();
+                }, 3500);
+            }
+        }
+
+        function getFallbackPresets() {
+            const names = {
+                tired: '咕噜棉核',
+                excited: '小花火',
+                anxious: '微波布丁',
+                relaxed: '卷卷苔藓',
+                blank: '极地浮游',
+                hurt: '雨滴气泡'
+            };
+            const keyword = `${ritualState.choices.emotionLabel}防御型`;
+            const description = `这是一个极度贴近你灵魂的伴侣。它是你面对喧闹世界时筑起的精美堡垒。它明白你的${ritualState.choices.hiddenStateLabel}，所以用它的${ritualState.choices.materialLabel}小心地包裹着你最软弱的部分。`;
+            const story = `它诞生于一个特别潮湿的午后，喜欢住在 ${ritualState.choices.hideoutLabel} 里。平时不爱说话，却能在你发呆或者感觉有些疲累时，从背部抖落出一两片温润的亮光。`;
+            const catchphrases = {
+                quiet: '“不说话也很安全，我在这里。”',
+                roast: '“喂，承认吧，你刚才是在偷偷叹气吗？真是拿你没办法。”',
+                cheer: '“你在我眼里就是世界上最棒的！不要在乎他们。”',
+                daze: '“呼……吸……跟我的频率一致。放空大脑是免费的魔法。”'
+            };
+
+            return {
+                name: names[ritualState.choices.emotion] || '噗噗灵',
+                keyword: keyword,
+                description: description,
+                story: story,
+                catchphrase: catchphrases[ritualState.choices.companionStyle] || '“躲一下也无妨哦。”'
+            };
+        }
+
+        function generateSpiritBeastSVG(isDesktop) {
+            const emotionColor = ritualState.choices.emotionColor || '#a7f3d0';
+            const material = ritualState.choices.material || 'plush';
+            const hidden = ritualState.choices.hiddenState || 'sensitive';
+            const companion = ritualState.choices.companionStyle || 'quiet';
+
+            let defs = `
+                <defs>
+                    <radialGradient id="grad-body" cx="50%" cy="40%" r="50%">
+                        <stop offset="0%" stop-color="#ffffff"/>
+                        <stop offset="50%" stop-color="${emotionColor}"/>
+                        <stop offset="100%" stop-color="${darkenColor(emotionColor, 30)}"/>
+                    </radialGradient>
+                    <radialGradient id="grad-eye" cx="30%" cy="30%" r="40%">
+                        <stop offset="0%" stop-color="#1e293b"/>
+                        <stop offset="100%" stop-color="#0f172a"/>
+                    </radialGradient>
+            `;
+
+            if (material === 'plush') {
+                defs += `
+                    <pattern id="pat-material" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse">
+                        <circle cx="5" cy="5" r="1.2" fill="#ffffff" opacity="0.4"/>
+                        <circle cx="2" cy="8" r="0.8" fill="#1e293b" opacity="0.1"/>
+                    </pattern>
+                `;
+            } else if (material === 'ceramic') {
+                defs += `
+                    <linearGradient id="shine-ceramic" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.8"/>
+                        <stop offset="40%" stop-color="#ffffff" stop-opacity="0.1"/>
+                        <stop offset="100%" stop-color="#1e293b" stop-opacity="0.2"/>
+                    </linearGradient>
+                `;
+            } else if (material === 'metal') {
+                defs += `
+                    <linearGradient id="grad-metal" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#e2e8f0"/>
+                        <stop offset="30%" stop-color="#94a3b8"/>
+                        <stop offset="70%" stop-color="#cbd5e1"/>
+                        <stop offset="100%" stop-color="#475569"/>
+                    </linearGradient>
+                `;
+            } else if (material === 'jelly') {
+                defs += `
+                    <radialGradient id="grad-jelly" cx="40%" cy="40%" r="60%">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+                        <stop offset="60%" stop-color="${emotionColor}" stop-opacity="0.6"/>
+                        <stop offset="100%" stop-color="${darkenColor(emotionColor, 40)}" stop-opacity="0.4"/>
+                    </radialGradient>
+                `;
+            } else if (material === 'fabric') {
+                defs += `
+                    <pattern id="pat-material" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
+                        <line x1="0" y1="4" x2="8" y2="4" stroke="#ffffff" stroke-width="0.8" opacity="0.3"/>
+                        <line x1="4" y1="0" x2="4" y2="8" stroke="#ffffff" stroke-width="0.8" opacity="0.3"/>
+                    </pattern>
+                `;
+            } else if (material === 'stone') {
+                defs += `
+                    <pattern id="pat-material" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+                        <rect x="2" y="2" width="4" height="4" rx="1" fill="#1e293b" opacity="0.15"/>
+                        <rect x="12" y="10" width="5" height="3" rx="1" fill="#1e293b" opacity="0.15"/>
+                    </pattern>
+                `;
+            }
+
+            defs += `</defs>`;
+
+            let bodyFill = "url(#grad-body)";
+            if (material === 'metal') bodyFill = "url(#grad-metal)";
+            else if (material === 'jelly') bodyFill = "url(#grad-jelly)";
+
+            let headAccessories = "";
+            if (hidden === 'sensitive') {
+                headAccessories = `
+                    <path d="M 32,22 C 20,5 5,10 15,30 C 20,35 28,32 32,22 Z" fill="${emotionColor}" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M 28,20 C 20,10 10,13 18,26" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M 68,22 C 80,5 95,10 85,30 C 80,35 72,32 68,22 Z" fill="${emotionColor}" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M 72,20 C 80,10 90,13 82,26" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+                `;
+            } else if (hidden === 'competitive') {
+                headAccessories = `
+                    <path d="M 32,18 Q 20,0 25,-10 Q 32,0 36,12" fill="#fbbf24" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M 68,18 Q 80,0 75,-10 Q 68,0 64,12" fill="#fbbf24" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+                `;
+            } else if (hidden === 'dependent') {
+                headAccessories = `
+                    <path d="M 26,24 C 10,24 8,50 18,52 C 25,52 28,38 26,24 Z" fill="${darkenColor(emotionColor, 15)}" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M 74,24 C 90,24 92,50 82,52 C 75,52 72,38 74,24 Z" fill="${darkenColor(emotionColor, 15)}" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+                `;
+            } else if (hidden === 'introvert') {
+                headAccessories = `
+                    <rect x="25" y="10" width="50" height="8" rx="4" fill="#1e293b"/>
+                    <circle cx="25" cy="18" r="12" fill="#93c5fd" stroke="#1e293b" stroke-width="4"/>
+                    <circle cx="75" cy="18" r="12" fill="#93c5fd" stroke="#1e293b" stroke-width="4"/>
+                `;
+            } else if (hidden === 'softheart') {
+                headAccessories = `
+                    <line x1="50" y1="15" x2="50" y2="-5" stroke="#1e293b" stroke-width="4"/>
+                    <path d="M 50,-5 C 45,-15 35,-15 38,-5 L 50,5 L 62,-5 C 65,-15 55,-15 50,-5 Z" fill="#f43f5e" stroke="#1e293b" stroke-width="3" />
+                `;
+            }
+
+            let eyesAndMouth = "";
+            if (companion === 'quiet') {
+                eyesAndMouth = `
+                    <path d="M 32,48 Q 40,53 48,48" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M 52,48 Q 60,53 68,48" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M 48,58 Q 50,61 52,58" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M 24,54 Q 28,52 30,56 Q 28,60 24,54" fill="#f472b6" opacity="0.6"/>
+                    <path d="M 76,54 Q 72,52 70,56 Q 72,60 76,54" fill="#f472b6" opacity="0.6"/>
+                `;
+            } else if (companion === 'roast') {
+                eyesAndMouth = `
+                    <path d="M 30,46 L 44,44 M 30,46 Q 37,50 44,46" fill="none" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>
+                    <path d="M 70,46 L 56,44 M 70,46 Q 63,50 56,46" fill="none" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>
+                    <path d="M 44,58 Q 50,54 56,60 Q 52,64 44,58" fill="#1e293b" />
+                    <line x1="22" y1="52" x2="14" y2="50" stroke="#1e293b" stroke-width="2.5"/>
+                    <line x1="22" y1="56" x2="12" y2="56" stroke="#1e293b" stroke-width="2.5"/>
+                    <line x1="78" y1="52" x2="86" y2="50" stroke="#1e293b" stroke-width="2.5"/>
+                    <line x1="78" y1="56" x2="88" y2="56" stroke="#1e293b" stroke-width="2.5"/>
+                `;
+            } else if (companion === 'cheer') {
+                eyesAndMouth = `
+                    <path d="M 38,36 L 41,43 L 48,46 L 41,49 L 38,56 L 35,49 L 28,46 L 35,43 Z" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5"/>
+                    <path d="M 62,36 L 65,43 L 72,46 L 65,49 L 62,56 L 59,49 L 52,46 L 59,43 Z" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5"/>
+                    <path d="M 45,56 Q 50,66 55,56 Z" fill="#f87171" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+                    <circle cx="28" cy="54" r="6" fill="#f472b6" opacity="0.6"/>
+                    <circle cx="72" cy="54" r="6" fill="#f472b6" opacity="0.6"/>
+                `;
+            } else if (companion === 'daze') {
+                eyesAndMouth = `
+                    <circle cx="36" cy="48" r="9" fill="url(#grad-eye)" stroke="#1e293b" stroke-width="3"/>
+                    <circle cx="34" cy="45" r="3.5" fill="#ffffff"/>
+                    <circle cx="38" cy="51" r="1.5" fill="#ffffff"/>
+                    <circle cx="64" cy="48" r="9" fill="url(#grad-eye)" stroke="#1e293b" stroke-width="3"/>
+                    <circle cx="62" cy="45" r="3.5" fill="#ffffff"/>
+                    <circle cx="68" cy="51" r="1.5" fill="#ffffff"/>
+                    <circle cx="50" cy="59" r="4" fill="#1e293b"/>
+                `;
+            }
+
+            let materialPatternOverlay = "";
+            if (material === 'plush' || material === 'fabric' || material === 'stone') {
+                materialPatternOverlay = `<path d="M 50,15 C 80,15 90,45 85,78 C 80,94 20,94 15,78 C 10,45 20,15 50,15 Z" fill="url(#pat-material)" opacity="0.85"/>`;
+            } else if (material === 'ceramic') {
+                materialPatternOverlay = `<path d="M 50,15 C 80,15 90,45 85,78 C 80,94 20,94 15,78 C 10,45 20,15 50,15 Z" fill="url(#shine-ceramic)" />`;
+            }
+
+            const svgString = `
+                <svg id="spirit-master-svg" viewBox="0 -20 100 135" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="select-none">
+                    ${defs}
+                    <g>
+                        <ellipse cx="50" cy="94" rx="30" ry="8" fill="#1e293b" opacity="0.15" />
+                        ${headAccessories}
+                        <path id="spirit-body-mesh" d="M 50,15 C 80,15 90,45 85,78 C 80,94 20,94 15,78 C 10,45 20,15 50,15 Z" fill="${bodyFill}" stroke="#1e293b" stroke-width="4.5" stroke-linejoin="round" />
+                        ${materialPatternOverlay}
+                        <path d="M 18,74 Q 5,74 2,65 Q 0,55 10,60" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                        ${eyesAndMouth}
+                        <path d="M 24,70 Q 32,74 36,68" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M 76,70 Q 68,74 64,68" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+                </svg>
+            `;
+
+            return svgString;
+        }
+
+        function darkenColor(hex, percent) {
+            hex = hex.replace('#', '');
+            let r = parseInt(hex.substring(0, 2), 16);
+            let g = parseInt(hex.substring(2, 4), 16);
+            let b = parseInt(hex.substring(4, 6), 16);
+
+            r = Math.max(0, Math.min(255, r - (r * (percent / 100))));
+            g = Math.max(0, Math.min(255, g - (g * (percent / 100))));
+            b = Math.max(0, Math.min(255, b - (b * (percent / 100))));
+
+            const rHex = Math.round(r).toString(16).padStart(2, '0');
+            const gHex = Math.round(g).toString(16).padStart(2, '0');
+            const bHex = Math.round(b).toString(16).padStart(2, '0');
+
+            return `#${rHex}${gHex}${bHex}`;
+        }
+
+        function displayResult() {
+            document.getElementById('screen-analysis').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+
+            const info = ritualState.spiritData;
+
+            document.getElementById('res-name').textContent = info.name;
+            document.getElementById('res-keyword').textContent = info.keyword;
+            document.getElementById('res-quote').textContent = info.catchphrase;
+            document.getElementById('res-description').textContent = info.description;
+            document.getElementById('res-story').textContent = info.story;
+
+            document.getElementById('res-material').textContent = `🧶 ${ritualState.choices.materialLabel.split(' ')[0]}材质`;
+            document.getElementById('res-hideout').textContent = `🏡 躲在${ritualState.choices.hideoutLabel}`;
+
+            const svgMarkup = generateSpiritBeastSVG(false);
+            document.getElementById('result-svg-holder').innerHTML = svgMarkup;
+        }
+
+        function pokeSpiritBeast() {
+            sfx.playChirp();
+            const holder = document.getElementById('result-svg-holder');
+            holder.classList.add('scale-90', 'rotate-6');
+            setTimeout(() => {
+                holder.classList.remove('scale-90', 'rotate-6');
+            }, 180);
+        }
+
+        function resetRitual() {
+            sfx.playSelect();
+            ritualState.step = 1;
+            ritualState.choices = {
+                emotion: null,
+                emotionLabel: '',
+                emotionColor: '#94a3b8',
+                emotionEmoji: '💭',
+                hideout: null,
+                hideoutLabel: '',
+                hideoutEmoji: '',
+                hideoutColor: '',
+                material: null,
+                materialLabel: '',
+                materialEmoji: '',
+                materialColor: '',
+                hiddenState: null,
+                hiddenStateLabel: '',
+                hiddenStateEmoji: '',
+                hiddenStateColor: '',
+                companionStyle: null,
+                companionStyleLabel: '',
+                companionStyleEmoji: '',
+                companionStyleColor: ''
+            };
+            
+            for (let i = 1; i <= 5; i++) {
+                const part = document.getElementById(`particle-step-${i}`);
+                if (part) {
+                    part.textContent = '';
+                    part.className = "text-2xl opacity-0 transform translate-y-4 scale-50 transition-all duration-700";
+                }
+            }
+
+            updateFlaskReactorLiquid();
+            
+            document.querySelectorAll('.emotion-cloud-btn, .hideout-card, .material-btn, .hidden-state-btn, .companion-btn')
+                    .forEach(btn => btn.classList.remove('bg-emerald-50', 'border-emerald-500'));
+
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-intro').classList.remove('hidden');
+            
+            // Clean active chat history
+            ritualState.chatHistory = [];
+        }
+
+        function keepAsDesktopPet() {
+            sfx.playSuccess();
+            const pet = document.getElementById('desktop-pet');
+            const petBody = document.getElementById('pet-body-holder');
+            
+            // Update Pet Avatar configurations
+            const svgMarkup = generateSpiritBeastSVG(true);
+            petBody.innerHTML = svgMarkup;
+            document.getElementById('chat-header-avatar').innerHTML = svgMarkup;
+            document.getElementById('chat-welcome-avatar').innerHTML = svgMarkup;
+            
+            // Update Name tags in chat interface
+            document.getElementById('chat-header-name').textContent = ritualState.spiritData.name;
+            document.getElementById('chat-header-keyword').textContent = ritualState.spiritData.keyword;
+            
+            pet.classList.remove('hidden');
+            
+            const bubble = document.getElementById('pet-bubble');
+            const speech = document.getElementById('pet-speech');
+            speech.textContent = `嗨！我是 ${ritualState.spiritData.name}，以后我就在这儿默默陪着你啦。点击我可以开始聊天哦！`;
+            
+            bubble.classList.remove('opacity-0', 'translate-y-2');
+            setTimeout(() => {
+                bubble.classList.add('opacity-0', 'translate-y-2');
+            }, 6500);
+
+            // Seed initial greetings in the chat list
+            const messagesContainer = document.getElementById('chat-messages');
+            messagesContainer.innerHTML = `
+                <div class="flex items-start gap-2.5">
+                    <div class="w-7 h-7 rounded-full border border-slate-800 bg-emerald-100 flex-shrink-0 flex items-center justify-center overflow-hidden p-0.5">
+                        ${svgMarkup}
+                    </div>
+                    <div class="bg-white border-2 border-slate-800 p-2.5 rounded-2xl shadow-neo-sm max-w-[78%]">
+                        <p class="text-xs text-slate-800 leading-relaxed font-semibold">
+                            (抖了抖软绵绵的身体) 呼呼，我是你捏出来的专属灵兽【${ritualState.spiritData.name}】！<br>
+                            我平时最喜欢躲在【${ritualState.choices.hideoutLabel}】里啦。今天心情怎么样？跟我倾诉一下吧，你可以打字，也可以直接点击麦克风跟我说话哦！
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function dismissDesktopPet() {
+            sfx.playSelect();
+            document.getElementById('desktop-pet').classList.add('hidden');
+            document.getElementById('pet-chat-window').classList.add('hidden');
+        }
+
+        /* 
+           =========================================
+           AI CHAT INTEGRATION & SPEECH CORE LOGIC
+           =========================================
+        */
+
+        function openChatWindow() {
+            sfx.playSelect();
+            const win = document.getElementById('pet-chat-window');
+            const isHidden = win.classList.contains('hidden');
+            
+            if (isHidden) {
+                win.classList.remove('hidden');
+                // Force a small reflow to make transition visible
+                void win.offsetWidth;
+                win.classList.remove('scale-95', 'opacity-0');
+                win.classList.add('scale-100', 'opacity-100');
+                
+                // Hide small floating bubble once window expands
+                document.getElementById('pet-bubble').classList.add('opacity-0', 'translate-y-2');
+                scrollChatToBottom();
+            } else {
+                minimizeChat();
+            }
+        }
+
+        function minimizeChat() {
+            sfx.playSelect();
+            const win = document.getElementById('pet-chat-window');
+            win.classList.remove('scale-100', 'opacity-100');
+            win.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                win.classList.add('hidden');
+            }, 300);
+        }
+
+        function toggleTtsMode() {
+            sfx.playChirp();
+            ritualState.ttsEnabled = !ritualState.ttsEnabled;
+            const btn = document.getElementById('btn-toggle-tts');
+            const icon = document.getElementById('tts-icon');
+            
+            if (ritualState.ttsEnabled) {
+                btn.classList.add('bg-emerald-100', 'text-emerald-800');
+                btn.classList.remove('bg-slate-100', 'text-slate-400');
+                icon.className = "fa-solid fa-volume-high animate-pulse";
+            } else {
+                btn.classList.remove('bg-emerald-100', 'text-emerald-800');
+                btn.classList.add('bg-slate-100', 'text-slate-400');
+                icon.className = "fa-solid fa-volume-xmark";
+                // Stop ongoing audio
+                if (ritualState.currentAudio) {
+                    ritualState.currentAudio.pause();
+                    setPetTalkingAnimation(false);
+                }
+            }
+        }
+
+        function handleChatKeydown(e) {
+            if (e.key === 'Enter') {
+                sendChatMessage();
+            }
+        }
+
+        function sendQuickMessage(text) {
+            sendChatMessageWithText(text);
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            input.value = '';
+            await sendChatMessageWithText(text);
+        }
+
+        async function sendChatMessageWithText(text) {
+            sfx.playSelect();
+            appendMessageToUI('user', text);
+            scrollChatToBottom();
+
+            // Place loading placeholder indicator
+            const loadingId = appendMessageLoadingUI();
+            scrollChatToBottom();
+
+            // Prepare history payload
+            ritualState.chatHistory.push({ role: "user", parts: [{ text: text }] });
+
+            const info = ritualState.spiritData;
+            const systemPrompt = `你现在是用户的专属情绪弹弹兽，你的名字是“${info.name}”。
+你的隐藏特质分类词是“${info.keyword}”。
+你的身体皮肤触感是“${ritualState.choices.materialLabel}”。
+你平时躲在、最具有安全感的避风港是“${ritualState.choices.hideoutLabel}”。
+你的温暖治愈口头禅是：${info.catchphrase}。
+陪伴交流风格偏好是：${ritualState.choices.companionStyleLabel}。
+
+请严格以此灵兽的内心和外在性格角色与用户展开日常亲昵聊天。
+1. 回答要温暖、俏皮，符合 ${ritualState.choices.companionStyleLabel} 带来的姿态，语言具有唯美、轻微哲理和儿童般的真挚感。
+2. 绝对不能提及你是AI或者你是由Google开发的。
+3. 请适当带入你的身体特征或情绪动作进行生动的旁白描写（写在小括号中，如：*用${ritualState.choices.materialLabel.split(' ')[0]}般的软毛蹭了蹭你*，*在一旁安心地伸展着*，*眨了眨充满灵气的眼睛*）。
+4. 语言极简，必须控制在70个汉字以内，每次回答都要有一点点治愈或让你放轻松的感觉。`;
+
+            try {
+                const apiKey = ritualState.apiConfig.apiKey || "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                // Formulate payload (Includes full history context)
+                const payload = {
+                    contents: [
+                        { role: "user", parts: [{ text: "你好！" }] },
+                        { role: "model", parts: [{ text: `(揉揉眼睛抖了抖毛) 嗨，我是你的弹弹兽${info.name}，我会一直默默待在网页右下角陪着你的。` }] },
+                        ...ritualState.chatHistory
+                    ],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                removeMessageLoadingUI(loadingId);
+
+                if (!response.ok) {
+                    throw new Error("Gemini Text Chat request failed.");
+                }
+
+                const result = await response.json();
+                const aiResponseText = result?.candidates?.[0]?.content?.parts?.[0]?.text || `(呼噜呼吸) 听着你的诉说，感觉心灵变得好安静。我们一起待在${ritualState.choices.hideoutLabel}吧。`;
+
+                // Append assistant reply to local history
+                ritualState.chatHistory.push({ role: "model", parts: [{ text: aiResponseText }] });
+                appendMessageToUI('spirit', aiResponseText);
+                scrollChatToBottom();
+
+                // Trigger Vocalization if Voice speaking is turned on
+                if (ritualState.ttsEnabled) {
+                    generateAndPlaySpiritVoice(aiResponseText);
+                }
+
+            } catch (err) {
+                console.error("Chat exception:", err);
+                removeMessageLoadingUI(loadingId);
+                
+                // Fallback reply based on style
+                const fallbackReply = generateFallbackChatReply();
+                appendMessageToUI('spirit', fallbackReply);
+                scrollChatToBottom();
+                
+                if (ritualState.ttsEnabled) {
+                    generateAndPlaySpiritVoice(fallbackReply);
+                }
+            }
+        }
+
+        function generateFallbackChatReply() {
+            const info = ritualState.spiritData;
+            const fallbackQuotes = {
+                quiet: `*把小脑袋靠着你* 没关系的，无论发生什么，我都一直在你的右下角默默地陪着你。`,
+                roast: `*吐了吐泡泡* 叹气可没法把坏人吹走，不过你可以戳戳我，把压力转移到我身上。`,
+                cheer: `*欢呼着转了个圈* 你是世界上最可爱最有能量的存在！别听外面的人瞎说，你是最棒的！`,
+                daze: `*悠悠地吐出一口松弛的云雾* 呼……吸……放空大脑吧，把不开心的事情全部像气泡一样吹走！`
+            };
+            return fallbackQuotes[ritualState.choices.companionStyle] || `别怕，躲在我们的 ${ritualState.choices.hideoutLabel} 里，就没有任何风雨可以打扰到你。`;
+        }
+
+        function appendMessageToUI(sender, text) {
+            const container = document.getElementById('chat-messages');
+            const messageEl = document.createElement('div');
+            messageEl.className = `flex items-start gap-2.5 ${sender === 'user' ? 'flex-row-reverse' : ''}`;
+            
+            const avatarMarkup = sender === 'user' 
+                ? `<div class="w-7 h-7 rounded-full border border-slate-800 bg-amber-100 flex-shrink-0 flex items-center justify-center font-bold text-xs">👤</div>`
+                : `<div class="w-7 h-7 rounded-full border border-slate-800 bg-emerald-100 flex-shrink-0 flex items-center justify-center overflow-hidden p-0.5">${generateSpiritBeastSVG(true)}</div>`;
+            
+            const bubbleBg = sender === 'user' ? 'bg-emerald-400 text-white' : 'bg-white text-slate-800';
+            const speakerBtn = (sender === 'spirit') 
+                ? `<button onclick="speakSelectedText(this)" class="text-[10px] text-slate-400 hover:text-emerald-500 mt-1 flex items-center gap-1 transition-colors" data-text="${text.replace(/"/g, '&quot;')}">
+                     <i class="fa-solid fa-volume-high"></i> 听它说话
+                   </button>`
+                : '';
+
+            messageEl.innerHTML = `
+                ${avatarMarkup}
+                <div class="max-w-[75%] flex flex-col ${sender === 'user' ? 'items-end' : 'items-start'}">
+                    <div class="${bubbleBg} border-2 border-slate-800 p-2.5 rounded-2xl shadow-neo-sm">
+                        <p class="text-xs leading-relaxed font-semibold font-sans whitespace-pre-wrap">${text}</p>
+                    </div>
+                    ${speakerBtn}
+                </div>
+            `;
+            
+            container.appendChild(messageEl);
+        }
+
+        function speakSelectedText(button) {
+            const text = button.getAttribute('data-text');
+            generateAndPlaySpiritVoice(text);
+        }
+
+        function appendMessageLoadingUI() {
+            const container = document.getElementById('chat-messages');
+            const loadingId = 'loading-' + Date.now();
+            const messageEl = document.createElement('div');
+            messageEl.id = loadingId;
+            messageEl.className = `flex items-start gap-2.5`;
+            
+            const avatarMarkup = `<div class="w-7 h-7 rounded-full border border-slate-800 bg-emerald-100 flex-shrink-0 flex items-center justify-center overflow-hidden p-0.5">${generateSpiritBeastSVG(true)}</div>`;
+            
+            messageEl.innerHTML = `
+                ${avatarMarkup}
+                <div class="bg-white border-2 border-slate-800 p-2.5 rounded-2xl shadow-neo-sm">
+                    <div class="flex items-center gap-1">
+                        <div class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce"></div>
+                        <div class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0.2s"></div>
+                        <div class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0.4s"></div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(messageEl);
+            return loadingId;
+        }
+
+        function removeMessageLoadingUI(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function scrollChatToBottom() {
+            const container = document.getElementById('chat-messages');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        /*
+           =========================================
+           GEMINI TTS (SPEECH SYNTHESIS) INTEGRATOR
+           =========================================
+        */
+        async function generateAndPlaySpiritVoice(text) {
+            // Stop active playback
+            if (ritualState.currentAudio) {
+                ritualState.currentAudio.pause();
+                setPetTalkingAnimation(false);
+            }
+
+            // Clean the vocalization string (strip emojis and bracketed actions for cleaner TTS)
+            const cleanedText = text.replace(/\([^)]*\)/g, '').replace(/\*[^*]*\*/g, '').replace(/[\ud800-\udbff][\ud000-\udfff]/g, '').trim();
+            if (!cleanedText) return;
+
+            // Voice assignment mapped to custom character traits
+            const styleVoiceMapping = {
+                quiet: 'Zephyr',    // Bright/Soft
+                roast: 'Puck',      // Upbeat
+                cheer: 'Fenrir',    // Excitable
+                daze: 'Callirrhoe'  // Easy-going
+            };
+            const assignedVoice = styleVoiceMapping[ritualState.choices.companionStyle] || 'Zephyr';
+
+            try {
+                const apiKey = ritualState.apiConfig.apiKey || "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{
+                        parts: [{ text: cleanedText }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: assignedVoice }
+                            }
+                        }
+                    }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error("TTS generation request failed");
+                }
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    // Gemini TTS returns Signed 16-bit Mono PCM raw stream data. MimeType contains rate indicator
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+                    
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    
+                    const audio = new Audio(audioUrl);
+                    ritualState.currentAudio = audio;
+                    
+                    // Activate speaking wiggle animation
+                    setPetTalkingAnimation(true);
+                    
+                    audio.onended = () => {
+                        setPetTalkingAnimation(false);
+                    };
+                    audio.play();
+                }
+
+            } catch (err) {
+                console.warn("TTS Synthesis failed. Fallback to native speech synthesis if available.", err);
+                // Simple Fallback: Use browser native SpeechSynthesis
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(cleanedText);
+                    utterance.lang = 'zh-CN';
+                    utterance.rate = 1.1;
+                    
+                    utterance.onstart = () => setPetTalkingAnimation(true);
+                    utterance.onend = () => setPetTalkingAnimation(false);
+                    window.speechSynthesis.speak(utterance);
+                }
+            }
+        }
+
+        // Helper conversion: Base64 to ArrayBuffer
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // PCM 16-bit data packet packaging to WAV file container
+        function pcmToWav(pcm16Data, sampleRate) {
+            const buffer = new ArrayBuffer(44 + pcm16Data.length * 2);
+            const view = new DataView(buffer);
+            
+            // "RIFF" chunk descriptor
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcm16Data.length * 2, true);
+            writeString(view, 8, 'WAVE');
+            
+            // "fmt " sub-chunk
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true); // Chunk size (16 for PCM)
+            view.setUint16(20, 1, true);  // Audio format (1 = Uncompressed PCM)
+            view.setUint16(22, 1, true);  // Number of channels (1 = Mono)
+            view.setUint32(24, sampleRate, true); // Sample rate
+            view.setUint32(28, sampleRate * 2, true); // Byte rate (SampleRate * MonoChannels * BitsPerSample/8)
+            view.setUint16(32, 2, true);  // Block align (Channels * BitsPerSample/8)
+            view.setUint16(34, 16, true); // Bits per sample (16)
+            
+            // "data" sub-chunk
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcm16Data.length * 2, true);
+            
+            // Write samples
+            let index = 44;
+            for (let i = 0; i < pcm16Data.length; i++) {
+                view.setInt16(index, pcm16Data[i], true);
+                index += 2;
+            }
+            
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        // Toggle shaking animation while audio sounds
+        function setPetTalkingAnimation(active) {
+            const petBody = document.getElementById('pet-body-holder');
+            const avatarHeader = document.getElementById('chat-header-avatar');
+            
+            if (active) {
+                if (petBody) petBody.classList.add('animate-talk');
+                if (avatarHeader) avatarHeader.classList.add('animate-talk');
+            } else {
+                if (petBody) petBody.classList.remove('animate-talk');
+                if (avatarHeader) avatarHeader.classList.remove('animate-talk');
+            }
+        }
+
+        /*
+           =========================================
+           SPEECH TO TEXT (SPEECH RECOGNITION)
+           =========================================
+        */
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (SpeechRecognition) {
+                const rec = new SpeechRecognition();
+                rec.lang = 'zh-CN';
+                rec.continuous = false;
+                rec.interimResults = false;
+
+                rec.onstart = () => {
+                    ritualState.isRecording = true;
+                    updateRecordingUi(true);
+                };
+
+                rec.onresult = (event) => {
+                    const resultText = event.results[0][0].transcript;
+                    if (resultText) {
+                        const input = document.getElementById('chat-input');
+                        input.value = resultText;
+                        sendChatMessage();
+                    }
+                };
+
+                rec.onerror = (e) => {
+                    console.error("Speech Recognition Error:", e);
+                    ritualState.isRecording = false;
+                    updateRecordingUi(false);
+                };
+
+                rec.onend = () => {
+                    ritualState.isRecording = false;
+                    updateRecordingUi(false);
+                };
+
+                ritualState.recognition = rec;
+            } else {
+                console.warn("Speech recognition is not natively supported in this browser environment.");
+                document.getElementById('btn-voice-input').title = "当前浏览器不支持语音输入哦";
+                document.getElementById('btn-voice-input').disabled = true;
+            }
+        }
+
+        function toggleVoiceInput() {
+            sfx.playChirp();
+            if (!ritualState.recognition) return;
+
+            if (ritualState.isRecording) {
+                ritualState.recognition.stop();
+            } else {
+                try {
+                    ritualState.recognition.start();
+                } catch (e) {
+                    console.warn(e);
+                }
+            }
+        }
+
+        function updateRecordingUi(active) {
+            const micBtn = document.getElementById('btn-voice-input');
+            const icon = document.getElementById('voice-input-icon');
+            
+            if (active) {
+                micBtn.classList.add('recording-pulse');
+                icon.className = "fa-solid fa-microphone-lines animate-pulse";
+                document.getElementById('chat-input').placeholder = "正在倾听中...请对麦克风说话";
+            } else {
+                micBtn.classList.remove('recording-pulse');
+                icon.className = "fa-solid fa-microphone";
+                document.getElementById('chat-input').placeholder = "跟灵兽说点悄悄话吧...";
+            }
+        }
+
+        /*
+           =========================================
+           POSTER RENDER CANVAS (HD DOWNLOAD)
+           =========================================
+        */
+        function generatePoster() {
+            sfx.playSuccess();
+            const canvas = document.getElementById('poster-canvas');
+            const ctx = canvas.getContext('2d');
+            const info = ritualState.spiritData;
+
+            ctx.fillStyle = '#f3fdf4'; 
+            ctx.fillRect(0, 0, 800, 1200);
+
+            // Draw grid dots
+            ctx.fillStyle = '#e2f7e5';
+            for (let x = 0; x < 800; x += 30) {
+                for (let y = 0; y < 1200; y += 30) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 8;
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = '#1e293b';
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetX = 16;
+            ctx.shadowOffsetY = 16;
+            
+            roundRect(ctx, 50, 50, 700, 1100, 32, true, true);
+            ctx.shadowOffsetX = 0; 
+            ctx.shadowOffsetY = 0;
+
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 36px "ZCOOL KuaiLe", sans-serif';
+            ctx.fillText("弹弹兽生成器", 90, 130);
+
+            ctx.fillStyle = '#059669';
+            ctx.font = 'bold 16px "Inter", sans-serif';
+            ctx.fillText("YOUR PRIVATE INNER SPIRIT COMPANION", 90, 160);
+
+            ctx.fillStyle = '#10b981';
+            roundRect(ctx, 90, 190, 240, 45, 12, true, false);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px "Inter", sans-serif';
+            ctx.fillText(`NO.0824 | 隐藏人格`, 110, 220);
+
+            const svgString = generateSpiritBeastSVG(false);
+            const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(svgBlob);
+            const img = new Image();
+
+            img.onload = function() {
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 6;
+                ctx.fillStyle = '#f0fdf4';
+                roundRect(ctx, 90, 270, 620, 400, 24, true, true);
+
+                ctx.drawImage(img, 180, 290, 440, 370);
+
+                ctx.fillStyle = '#10b981';
+                roundRect(ctx, 90, 710, 160, 40, 10, true, false);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.fillText(info.keyword, 110, 735);
+
+                ctx.fillStyle = '#e0e7ff';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3;
+                roundRect(ctx, 270, 710, 200, 40, 10, true, true);
+                ctx.fillStyle = '#3730a3';
+                ctx.font = 'bold 14px sans-serif';
+                ctx.fillText(`🧶 ${ritualState.choices.materialLabel.split(' ')[0]} 材质`, 290, 735);
+
+                ctx.fillStyle = '#fef3c7';
+                roundRect(ctx, 490, 710, 220, 40, 10, true, true);
+                ctx.fillStyle = '#92400e';
+                ctx.font = 'bold 14px sans-serif';
+                ctx.fillText(`🏡 躲在${ritualState.choices.hideoutLabel}`, 510, 735);
+
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 56px "ZCOOL KuaiLe", sans-serif';
+                ctx.fillText(info.name, 90, 810);
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 5;
+                roundRect(ctx, 90, 840, 620, 90, 16, true, true);
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'italic bold 22px "ZCOOL KuaiLe", sans-serif';
+                ctx.fillText(info.catchphrase, 120, 895);
+
+                ctx.fillStyle = '#475569';
+                ctx.font = '18px sans-serif';
+                wrapText(ctx, info.description, 90, 975, 620, 28);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '14px sans-serif';
+                ctx.fillText("长按保存海报 • 寻获你的隐秘情绪能量", 90, 1110);
+
+                try {
+                    const canvasDataUrl = canvas.toDataURL("image/png");
+                    const link = document.createElement('a');
+                    link.download = `${info.name}_hidden_spirit.png`;
+                    link.href = canvasDataUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                } catch (e) {
+                    window.open(canvas.toDataURL());
+                }
+                URL.revokeObjectURL(url);
+            };
+            img.src = url;
+        }
+
+        function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+            if (typeof radius === 'undefined') radius = 5;
+            if (typeof radius === 'number') {
+                radius = {tl: radius, tr: radius, br: radius, bl: radius};
+            } else {
+                var defaultRadius = {tl: 0, tr: 0, br: 0, bl: 0};
+                for (var side in defaultRadius) {
+                    radius[side] = radius[side] || defaultRadius[side];
+                }
+            }
+            ctx.beginPath();
+            ctx.moveTo(x + radius.tl, y);
+            ctx.lineTo(x + width - radius.tr, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius.tr);
+            ctx.lineTo(x + width, y + height - radius.br);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius.br, y + height);
+            ctx.lineTo(x + radius.bl, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius.bl);
+            ctx.lineTo(x, y + radius.tl);
+            ctx.quadraticCurveTo(x, y, x + radius.tl, y);
+            ctx.closePath();
+            if (fill) ctx.fill();
+            if (stroke) ctx.stroke();
+        }
+
+        function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+            const words = text.split('');
+            let line = '';
+            for(let n = 0; n < words.length; n++) {
+                let testLine = line + words[n];
+                let metrics = ctx.measureText(testLine);
+                let testWidth = metrics.width;
+                if (testWidth > maxWidth && n > 0) {
+                    ctx.fillText(line, x, y);
+                    line = words[n];
+                    y += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            ctx.fillText(line, x, y);
+        }
+    </script>
+</body>
+</html>
